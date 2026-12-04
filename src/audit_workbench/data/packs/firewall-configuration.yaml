@@ -1,0 +1,59 @@
+id: firewall-configuration
+title: Firewall Configuration Review
+version: "0.1"
+description: >-
+  Configuration-driven firewall review using the firewall-audit parser
+  integration. Parser findings are review indicators and require assessor
+  validation; absence of a finding is not evidence of compliance.
+context:
+  - id: organization
+    label: Organization or tenant name
+    required: true
+  - id: assessment_ips
+    label: Assessment host IP addresses to exclude from dedicated testing rules (comma-separated, optional)
+controls:
+  - id: broad-allow-rule
+    title: Unrestricted allow policy
+    requirement: Firewall allow policies use appropriately constrained sources and destinations.
+    question: Do enabled allow policies constrain both source and destination scope appropriately?
+    evidence_guidance: Review the effective rule, address objects, policy order, and documented business purpose.
+  - id: admin-services-on-wan
+    title: Management services on WAN interfaces
+    requirement: Management services are not exposed to untrusted networks without explicit safeguards.
+    question: Are management services enabled on WAN-facing interfaces?
+    evidence_guidance: Verify interface role, effective reachability, trusted-host restrictions, and compensating controls.
+  - id: admin-service-vip-policy
+    title: Administrative services through public VIPs
+    requirement: Publicly reachable virtual IPs do not expose administrative services.
+    question: Do WAN-facing virtual IPs or policies expose administrative services?
+    evidence_guidance: Validate the mapped service, destination, policy, and whether the endpoint is externally reachable.
+  - id: legacy-service-policy
+    title: Clear-text or legacy services
+    requirement: Firewall policies avoid clear-text and legacy network services unless a documented exception exists.
+    question: Do enabled policies reference clear-text or legacy services?
+    evidence_guidance: Confirm service definitions, policy use, compensating controls, and approved exceptions.
+  - id: logging-coverage-gap
+    title: Remote logging coverage
+    requirement: Security-relevant firewall events are centrally collected and available for review.
+    question: Are firewall events sent to an approved remote logging destination?
+    evidence_guidance: Verify the configured destination, delivery status, event coverage, retention, and review process.
+  - id: policy-logging-gap
+    title: Policy traffic logging
+    requirement: Traffic logging is enabled for policies where required for monitoring and investigation.
+    question: Do enabled policies explicitly disable traffic logging?
+    evidence_guidance: Review policy-level logging settings and confirm any exceptions are risk-accepted.
+  - id: local-admin-auth
+    title: Local administrator authentication
+    requirement: Firewall administrator authentication follows approved identity and privileged-access controls.
+    question: Are local administrator accounts and authentication methods appropriately governed?
+    evidence_guidance: Review administrator inventory, centralized authentication, MFA, individual accountability, and break-glass controls.
+  - id: ntp-server-review
+    title: Time synchronization
+    requirement: The firewall synchronizes time with an approved and reliable time source.
+    question: Is time synchronization configured and operating as intended?
+    evidence_guidance: Verify configured time sources, synchronization state, and consistency with centralized logs.
+  - id: temporary-access-review
+    title: Potential temporary access
+    requirement: Temporary or assessment-related access is documented, approved, and removed when no longer required.
+    question: Are any policies or ACL entries potentially temporary or assessment-related?
+    evidence_guidance: Confirm owner, business purpose, expiry, approvals, and removal evidence; do not infer obsolescence from naming alone.

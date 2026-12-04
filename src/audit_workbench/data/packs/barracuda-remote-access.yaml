@@ -1,0 +1,61 @@
+id: barracuda-remote-access
+title: Barracuda Remote Access VPN Assessment
+version: "0.1"
+description: >-
+  An evidence-led review starter for remote access using Barracuda client
+  software. Establish the exact gateway model and firmware before applying
+  product-specific criteria. A client version does not identify the gateway.
+context:
+  - id: organization
+    label: Organization or tenant name
+    required: true
+  - id: gateway_model
+    label: Barracuda VPN gateway model or product name
+    required: true
+  - id: gateway_firmware
+    label: Gateway firmware or software version (if known)
+  - id: vpn_client
+    label: VPN client name
+  - id: vpn_client_version
+    label: VPN client version
+controls:
+  - id: gateway-lifecycle
+    title: Gateway lifecycle and patching
+    requirement: The VPN gateway is supported and receives security updates.
+    question: What gateway product and version are in use, and how are security updates managed?
+    evidence_guidance: Record the exact model and version, the vendor lifecycle source reviewed, and the most recent update evidence.
+  - id: authentication-and-mfa
+    title: User authentication and MFA
+    requirement: Remote access authentication is centrally governed and protected by MFA where supported by the deployment.
+    question: How are users authenticated, and where is MFA enforced for remote access?
+    evidence_guidance: Review the effective authentication path, MFA enforcement, exceptions, and evidence from a representative test account where authorized.
+  - id: authorization-and-access-scope
+    title: User authorization and access scope
+    requirement: Remote access is limited to authorized users and the resources required for their roles.
+    question: How are VPN entitlements approved, reviewed, and restricted to required internal resources?
+    evidence_guidance: Review group or role assignments, approval records, access reviews, and representative effective routes or policies.
+  - id: client-device-posture
+    title: Client device posture
+    requirement: Endpoint requirements for remote access are defined and enforced in accordance with organizational policy.
+    question: Are managed-device, platform, and endpoint-protection requirements enforced before access is granted?
+    evidence_guidance: Record client version and supported platforms, device trust requirements, exceptions, and how enforcement is verified.
+  - id: tunnel-protection
+    title: Tunnel and cryptographic protection
+    requirement: Remote access uses vendor-supported protocols and cryptographic settings appropriate to the identified gateway version.
+    question: Which remote-access tunnel protocol and cryptographic settings are active?
+    evidence_guidance: Capture the effective protocol and settings, then compare them with current vendor guidance for the identified gateway version.
+  - id: privileged-management
+    title: Privileged management access
+    requirement: Administrative access to VPN infrastructure is restricted, strongly authenticated, and attributable to individual administrators.
+    question: How is administrative access to the gateway restricted and monitored?
+    evidence_guidance: Review administrator roles, authentication requirements, management-plane exposure, and administrative activity records.
+  - id: logging-and-review
+    title: Logging and review
+    requirement: Authentication, VPN session, and administrative events are retained and reviewed in accordance with organizational requirements.
+    question: Which remote-access events are logged, where are they retained, and how are they reviewed?
+    evidence_guidance: Verify representative event types, retention, time synchronization, alerting, and the review or escalation process.
+  - id: configuration-resilience
+    title: Configuration backup and recovery
+    requirement: Gateway configuration can be restored using protected, current backups and a tested recovery process.
+    question: How are VPN gateway configurations backed up and recovered?
+    evidence_guidance: Review backup recency, access restrictions, encryption or other protections, and recovery test evidence.

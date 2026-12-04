@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audit-workbench"
+version = "0.1.0"
+description = "A shared evidence-based framework for guided and configuration-driven security assessments."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "pydantic>=2.0.0",
+    "pyyaml>=6.0",
+    "rich>=13.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+firewall = [
+    "firewall-audit @ git+https://github.com/CSpanias/firewall-audit.git@4fc7a9c8c88424819de890abb276e82331d9dc39",
+]
+
+[project.scripts]
+audit-workbench = "audit_workbench.cli:main"
+
+[project.entry-points."audit_workbench.configuration_adapters"]
+firewall_audit = "audit_workbench.integrations.firewall_audit:FirewallAuditAdapter"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+audit_workbench = ["data/packs/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
