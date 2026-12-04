@@ -145,3 +145,59 @@ def test_barracuda_menu_run_produces_a_report(tmp_path):
         for control in result["controls"]
     )
     assert "HTML:" in completed.stdout
+    assert "[CONTEXT 1/5]\n\nOrganization or tenant name\n\n" in completed.stdout
+    assert "Progress:" in completed.stdout
+    assert "\n\nEvidence:" in completed.stdout
+    assert "\n\nExpected:" in completed.stdout
+
+
+def test_firewall_guided_review_uses_compact_spaced_layout(tmp_path):
+    output = tmp_path / "output"
+    answers = ["1", "1", "1", "Example"]
+    for _ in range(9):
+        answers.extend(["5", ""])
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "audit_workbench.cli", "--output-dir", str(output)],
+        input="\n".join(answers) + "\n",
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+
+    assert "[CONTEXT 1/1]\n\nOrganization or tenant name\n\n" in completed.stdout
+    assert "Assessment host IP addresses to exclude" not in completed.stdout
+    assert "Progress:" in completed.stdout
+    assert "\n\nEvidence:" in completed.stdout
+    assert "\n\nExpected:" in completed.stdout
+
+
+def test_firewall_config_terminal_shows_findings_not_inventory(tmp_path):
+    source = tmp_path / "firewall.conf"
+    source.write_text(
+        'config system global\n set hostname "edge-fw"\nend\n'
+        'config system interface\n edit "wan1"\n'
+        '  set role wan\n  set allowaccess https\n next\nend\n'
+        'config firewall policy\n edit 1\n  set srcaddr "all"\n'
+        '  set dstaddr "all"\n  set action accept\n'
+        '  set service "ALL"\n next\nend\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "output"
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "audit_workbench.cli", "--output-dir", str(output)],
+        input=f"1\n2\n{source}\n192.0.2.1\n",
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+
+    report = json.loads(next(output.glob("*.json")).read_text(encoding="utf-8"))
+    assert "[Findings]" in completed.stdout
+    assert report["findings"][0]["title"] in completed.stdout
+    assert "Configuration Summary" not in completed.stdout
+    assert "Assessment host exclusions:" not in completed.stdout
+    assert report["device"]["hostname"] == "edge-fw"
+    assert "interfaces" in report["network_architecture"]
+    assert report["assessment_context"]["addresses"] == ["192.0.2.1"]

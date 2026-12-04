@@ -217,3 +217,46 @@ def test_multi_choice_context_retries_duplicate_selections() -> None:
 
     assert context == {"platforms": ["iOS", "Android"]}
     assert "Select valid option number(s)." in output
+
+
+def test_native_context_uses_spaced_guided_layout() -> None:
+    answers = iter(["1", "Example"])
+    output: list[str] = []
+    context = collect_context(
+        [
+            ContextField(id="platform", label="Platform", options=["A", "B"]),
+            ContextField(id="organization", label="Organization"),
+        ],
+        input_fn=lambda _prompt: next(answers),
+        output_fn=output.append,
+    )
+
+    assert context == {"platform": "A", "organization": "Example"}
+    assert output[:7] == [
+        "[CONTEXT 1/2]", "", "Platform", "", "  1. A", "  2. B", ""
+    ]
+    assert output[7:] == ["", "[CONTEXT 2/2]", "", "Organization", "", ""]
+
+
+def test_native_review_separates_guidance_and_shows_progress(minimal_pack) -> None:
+    answers = iter(["2", "MFA is disabled.", "Policy", ""])
+    output: list[str] = []
+    assessment = run_manual_review(
+        minimal_pack,
+        {"gateway": "A"},
+        "ui_review",
+        input_fn=lambda _prompt: next(answers),
+        output_fn=output.append,
+    )
+
+    assert assessment.controls[0].effective_status == "non_compliant"
+    assert output[0].startswith("Progress:")
+    assert output[0].endswith("1/1")
+    assert output[1:8] == [
+        "", "MFA", "", "Is MFA enforced?", "", "Evidence: Review the policy.", ""
+    ]
+    assert output[8:10] == ["Expected: MFA is enforced.", ""]
+    assert "3. Partially compliant   4. Not applicable" in output[10]
+    assert output[11] == ""
+    assert output[-2].endswith("1/1 completed")
+    assert output[-1] == ""

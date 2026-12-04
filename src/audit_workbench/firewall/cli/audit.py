@@ -17,7 +17,6 @@ from rich.text import Text
 from audit_workbench.firewall.analysis.cisco_checks import run_cisco_checks
 from audit_workbench.firewall.analysis.fortigate_checks import run_fortigate_checks
 from audit_workbench.firewall.common.console import console, success, warn
-from audit_workbench.firewall.common.tables import build_configuration_summary_table, build_findings_table
 from audit_workbench.firewall.common.validation import validate_configuration_file
 from audit_workbench.firewall.common.vendor_detection import VendorDetector
 from audit_workbench.firewall.parsers.factory import ParserFactory
@@ -90,18 +89,29 @@ def run_audit_workflow(args: Namespace) -> None:
         progress.advance(task)
 
     console.print()
-    console.print(build_configuration_summary_table(config))
-    console.print()
-    console.print(build_findings_table(findings))
-    console.print()
+    if config.checks_supported:
+        console.print(Text("[Findings]", style="bold cyan"))
+        console.print()
+        for finding in findings:
+            line = Text()
+            severity_style = {
+                "critical": "bold red",
+                "high": "red",
+                "medium": "yellow",
+                "low": "blue",
+                "info": "dim",
+            }.get(finding.severity.lower(), "white")
+            line.append("[-] ", style=severity_style)
+            line.append(f"{finding.severity.upper():<8}", style=severity_style)
+            line.append(f" {finding.title}")
+            console.print(line)
+        if not findings:
+            console.print(Text("[+] No findings identified.", style="green"))
+        console.print()
     if args.assessment_ip:
         context = report["assessment_context"]
         if not context["addresses_available"]:
             warn("Assessment IP matching is unavailable because rule addresses were not parsed.")
-        else:
-            console.print(
-                f"Assessment host exclusions: {len(context['excluded_rules'])} dedicated rule(s)."
-            )
     if config.checks_supported:
         success(f"Assessment complete: {len(findings)} finding(s) identified.")
     else:

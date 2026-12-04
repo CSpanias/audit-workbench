@@ -20,6 +20,9 @@ Guided reviews include the existing Audit Companion assessments for MDM,
 Microsoft Always On VPN, BeyondTrust PRA, and VoIP. Firewall configuration
 review supports FortiOS and Cisco ASA/FTD text exports, and limited
 policy inventory from WatchGuard Firebox configuration report PDFs.
+Guided reviews show progress and evidence guidance. Configuration reviews show
+progress and concise findings in the terminal; configuration details remain in
+the generated reports.
 
 ## Install
 

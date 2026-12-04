@@ -15,6 +15,7 @@ from audit_workbench.models import (
     Evidence,
     Observation,
 )
+from audit_workbench.guided.ui import emit, emit_detail, emit_progress, prompt
 
 _ANSWERS = {
     "1": "compliant",
@@ -88,26 +89,31 @@ def _scope_instances(
 
 def collect_context(
     fields: Iterable[ContextField],
-    input_fn: Callable[[str], str] = input,
-    output_fn: Callable[[str], None] = print,
+    input_fn: Callable[[str], str] | None = None,
+    output_fn: Callable[[str], None] | None = None,
 ) -> dict[str, ContextValue]:
     context: dict[str, ContextValue] = {}
-    for field in fields:
+    fields = list(fields)
+    for current, field in enumerate(fields, start=1):
+        emit(f"[CONTEXT {current}/{len(fields)}]", output_fn, "bold cyan")
+        emit("", output_fn)
         while True:
+            emit(field.label, output_fn, "bold")
+            emit("", output_fn)
             if field.options:
-                output_fn(field.label)
                 for index, option in enumerate(field.options, start=1):
-                    output_fn(f"{index}. {option}")
-                prompt = (
+                    emit(f"  {index}. {option}", output_fn, "cyan")
+                emit("", output_fn)
+                prompt_text = (
                     "Select one or more options (comma-separated): "
                     if field.multiple
                     else "Select an option: "
                 )
             else:
-                prompt = f"{field.label}: "
-            value = input_fn(prompt).strip()
+                prompt_text = "> "
+            value = prompt(prompt_text, input_fn).strip()
             if not value and field.required:
-                output_fn("A value is required.")
+                emit("A value is required.", output_fn, "red")
                 continue
             if value:
                 if field.options:
@@ -125,13 +131,14 @@ def collect_context(
                         ):
                             raise ValueError
                     except ValueError:
-                        output_fn("Select valid option number(s).")
+                        emit("Select valid option number(s).", output_fn, "red")
                         continue
                     selected = [field.options[index - 1] for index in selections]
                     context[field.id] = selected if field.multiple else selected[0]
                 else:
                     context[field.id] = value
             break
+        emit("", output_fn)
     return context
 
 
@@ -263,13 +270,14 @@ def run_manual_review(
     pack: AssessmentPack,
     context: Mapping[str, ContextValue],
     method: ManualMethod,
-    input_fn: Callable[[str], str] = input,
-    output_fn: Callable[[str], None] = print,
+    input_fn: Callable[[str], str] | None = None,
+    output_fn: Callable[[str], None] | None = None,
 ) -> Assessment:
     if method not in ("interview", "ui_review"):
         raise ValueError(f"{method} is not a manual assessment method")
 
     observations = []
+    instances: list[tuple[Control, dict[str, str]]] = []
     for control in pack.controls:
         for scope in _scope_instances(control, context):
             scoped_context = {**context, **scope}
@@ -279,59 +287,83 @@ def run_manual_review(
             ):
                 continue
             if method not in control.methods:
-                output_fn(f"Skipping {control.id}: unsupported in {method} mode.")
+                emit(f"Skipping {control.id}: unsupported in {method} mode.", output_fn)
                 continue
+            instances.append((control, scope))
 
-            output_fn(f"\n{control.title}")
-            if scope:
-                output_fn(
-                    "Scope: "
-                    + ", ".join(
-                        f"{field_id}={value}"
-                        for field_id, value in scope.items()
-                    )
-                )
-            output_fn(f"Requirement: {control.requirement}")
-            output_fn(f"Review prompt: {control.question}")
-            output_fn(f"Evidence guidance: {control.evidence_guidance}")
-            output_fn(
-                "1. Compliant  2. Non-compliant  3. Partially compliant  "
-                "4. Not applicable  5. Unknown  6. Not assessed"
+    for current, (control, scope) in enumerate(instances, start=1):
+        total = len(instances)
+        emit_progress(current - 1, total, f"{current}/{total}", output_fn)
+        emit("", output_fn)
+        emit(control.title, output_fn, "bold")
+        emit("", output_fn)
+        emit(control.question, output_fn)
+        emit("", output_fn)
+        if scope:
+            emit(
+                "Scope: "
+                + ", ".join(
+                    f"{field_id}={value}"
+                    for field_id, value in scope.items()
+                ),
+                output_fn,
+                "yellow",
             )
+            emit("", output_fn)
+        emit_detail("Evidence", control.evidence_guidance, "blue", output_fn)
+        emit("", output_fn)
+        emit_detail("Expected", control.requirement, "green", output_fn)
+        emit("", output_fn)
+        emit(
+            "1. Compliant             2. Non-compliant\n"
+            "3. Partially compliant   4. Not applicable\n"
+            "5. Unknown               6. Not assessed",
+            output_fn,
+        )
+        emit("", output_fn)
+        while True:
+            answer = prompt("Status [1-6]: ", input_fn).strip()
+            if answer in _ANSWERS:
+                break
+            emit("Select 1, 2, 3, 4, 5, or 6.", output_fn, "red")
+
+        status = _ANSWERS[answer]
+        evidence = []
+        if status in {"compliant", "non_compliant", "partial", "not_applicable"}:
             while True:
-                answer = input_fn("Status [1-6]: ").strip()
-                if answer in _ANSWERS:
+                statement = prompt("Evidence or reason: ", input_fn).strip()
+                if statement:
                     break
-                output_fn("Select 1, 2, 3, 4, 5, or 6.")
-
-            status = _ANSWERS[answer]
-            evidence = []
-            if status in {"compliant", "non_compliant", "partial", "not_applicable"}:
-                while True:
-                    statement = input_fn("Evidence or reason: ").strip()
-                    if statement:
-                        break
-                    output_fn("Evidence or a reason is required for this status.")
-                source_reference = input_fn(
-                    "Evidence location (optional, e.g. UI page or config path): "
-                ).strip()
-                evidence.append(
-                    Evidence(
-                        statement=statement,
-                        source_reference=source_reference or None,
-                    )
-                )
-
-            notes = input_fn("Assessor notes (optional): ").strip()
-            observations.append(
-                Observation(
-                    control_id=control.id,
-                    scope=scope,
-                    method=method,
-                    status=status,
-                    evidence=evidence,
-                    assessor_notes=notes or None,
+                emit("Evidence or a reason is required for this status.", output_fn, "red")
+            source_reference = prompt(
+                "Evidence location (optional, e.g. UI page or config path): ",
+                input_fn,
+            ).strip()
+            evidence.append(
+                Evidence(
+                    statement=statement,
+                    source_reference=source_reference or None,
                 )
             )
+
+        notes = prompt("Assessor notes (optional): ", input_fn).strip()
+        observations.append(
+            Observation(
+                control_id=control.id,
+                scope=scope,
+                method=method,
+                status=status,
+                evidence=evidence,
+                assessor_notes=notes or None,
+            )
+        )
+        if current == total:
+            emit_progress(
+                current,
+                total,
+                f"{current}/{total} completed",
+                output_fn,
+            )
+        emit("", output_fn)
 
     return build_assessment(pack, context, observations)

@@ -16,7 +16,8 @@ from audit_workbench.guided.engine import AssessmentError
 from audit_workbench.guided.packs import PackLoadError as GuidedPackLoadError
 from audit_workbench.guided.packs import load_builtin_pack as load_guided_pack
 from audit_workbench.guided.sureformat import SureFormatExportError
-from audit_workbench.models import Assessment
+from audit_workbench.guided.ui import emit
+from audit_workbench.models import Assessment, AssessmentPack, ContextValue
 from audit_workbench.packs import BUILTIN_PACKS, PackLoadError, load_builtin_pack
 from audit_workbench.reporting import export_assessment
 
@@ -82,12 +83,19 @@ def _run_menu(output_dir: Path, csacyber: bool) -> None:
             ("Guided review", "Configuration file"),
         )
         if method == 1:
-            source = console.input("Configuration file path: ").strip().strip('"')
+            console.print("\nConfiguration file path", style="bold")
+            console.print()
+            source = console.input("> ").strip().strip('"')
             if not source:
                 raise ValueError("A configuration file path is required.")
-            raw_ips = console.input(
-                "Assessment host IP addresses to exclude (comma-separated, optional): "
-            ).strip()
+            console.print(
+                "\nAssessment host IP addresses to exclude "
+                "(comma-separated, optional)",
+                style="bold",
+            )
+            console.print()
+            raw_ips = console.input("> ").strip()
+            console.print()
             try:
                 assessment_ips = [
                     _assessment_ip(address.strip())
@@ -128,6 +136,7 @@ def _run_menu(output_dir: Path, csacyber: bool) -> None:
             solution_name = (
                 "Microsoft Always On VPN" if solution == 0 else "BeyondTrust PRA"
             )
+            console.print()
             _run_pack(
                 load_guided_pack("remote-access"),
                 output_dir,
@@ -139,19 +148,35 @@ def _run_menu(output_dir: Path, csacyber: bool) -> None:
         pack_id = "barracuda-remote-access"
     else:
         pack_id = "mdm" if domain == 2 else "voip"
+        console.print()
         _run_pack(load_guided_pack(pack_id), output_dir, csacyber, source_label)
         return
 
     if csacyber:
         raise ValueError(f"SureFormat export is not available for {pack_id}.")
     pack = load_builtin_pack(pack_id)
-    context = collect_context(pack.context)
+    console.print()
+    context = _collect_native_context(pack, configuration=False)
     assessment = run_manual_review(
         pack,
         context,
         "interview" if evidence_source == 0 else "ui_review",
     )
     _write_assessment(assessment, output_dir)
+
+
+def _collect_native_context(
+    pack: AssessmentPack, *, configuration: bool
+) -> dict[str, ContextValue]:
+    emit(f"{pack.title} (v{pack.version})", style="bold green")
+    emit("")
+    return collect_context(
+        field
+        for field in pack.context
+        if configuration
+        or pack.id != "firewall-configuration"
+        or field.id != "assessment_ips"
+    )
 
 
 def _write_assessment(assessment: Assessment, output_dir: Path) -> None:
@@ -199,7 +224,9 @@ def main(argv: list[str] | None = None) -> None:
 
     try:
         pack = load_builtin_pack(args.pack_id)
-        context = collect_context(pack.context)
+        context = _collect_native_context(
+            pack, configuration=args.method == "configuration"
+        )
         if args.method == "configuration":
             adapter = find_configuration_adapter(args.source.expanduser())
             adapter_result = adapter.collect_observations(
