@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0"]
+docs = ["mkdocs-material>=9.6.0"]
 
 [project.scripts]
 audit-workbench = "audit_workbench.cli:main"

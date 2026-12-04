@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from audit_workbench.firewall.analysis.cisco_checks import run_cisco_checks
+from audit_workbench.firewall.analysis.services import service_matches
 from audit_workbench.firewall.common.vendor_detection import VendorDetector
 from audit_workbench.firewall.parsers.cisco import CiscoParser
 from audit_workbench.firewall.parsers.watchguard import WatchGuardParser
@@ -93,6 +94,26 @@ class CiscoParserTests(unittest.TestCase):
         self.assertTrue(
             any("Could not parse 1 ACL entries" in warning for warning in config.parse_warnings)
         )
+
+    def test_tcp_udp_service_group_preserves_both_protocols(self) -> None:
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write(
+                "object-group service shared-ports tcp-udp\n"
+                " port-object eq 1433\n"
+                " port-object range 8000 8002\n"
+            )
+        config = CiscoParser().parse(str(self.path))
+        self.assertEqual(
+            config.service_definitions["shared-ports"],
+            {
+                "tcp-portrange": ["1433", "8000-8002"],
+                "udp-portrange": ["1433", "8000-8002"],
+            },
+        )
+        self.assertTrue(service_matches("shared-ports", config, set(), {8001}, protocols={"tcp"}))
+        self.assertTrue(service_matches("shared-ports", config, set(), {8001}, protocols={"udp"}))
+        self.assertFalse(service_matches("shared-ports", config, set(), {8001}, protocols={"sctp"}))
+        self.assertFalse(any("shared-ports" in warning for warning in config.parse_warnings))
 
     def test_cisco_model_remains_in_the_configuration_overview(self) -> None:
         with self.path.open("a", encoding="utf-8") as handle:

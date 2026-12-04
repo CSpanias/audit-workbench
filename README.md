@@ -71,6 +71,11 @@ security findings. Treat generated reports as sensitive and store or share them
 according to the engagement's handling requirements. Do not include raw
 customer configurations in public issues or test fixtures.
 
+## Documentation
+
+See the [Audit Workbench documentation](https://cspanias.github.io/audit-workbench/)
+for installation, assessment workflows, and parser limitations.
+
 ## Development
 
 ```powershell

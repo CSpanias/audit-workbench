@@ -347,8 +347,10 @@ class CiscoParser:
                     members.append(row[1])
                 elif row[0] == "port-object":
                     port, _ = _consume_port(row, 1)
-                    if port and protocol in {"tcp", "udp"}:
-                        ports.setdefault(f"{protocol}-portrange", []).append(port)
+                    if port and protocol in {"tcp", "udp", "tcp-udp"}:
+                        transports = ("tcp", "udp") if protocol == "tcp-udp" else (protocol,)
+                        for transport in transports:
+                            ports.setdefault(f"{transport}-portrange", []).append(port)
                     else:
                         config.parse_warnings.append(
                             f"Could not resolve a port expression in service group {name}."

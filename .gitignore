@@ -4,6 +4,7 @@ __pycache__/
 .ruff_cache/
 dist/
 build/
+site/
 *.egg-info/
 reports/
 audit-workbench-reports/
