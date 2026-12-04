@@ -377,3 +377,69 @@ findings:
     references:
       - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
         url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  fortigate-vpn-source-review:
+    title: SSL VPN source restriction requires review
+    commentary_title: SSL VPN Source Restrictions
+    category: remote-access
+    severity: info
+    description: >-
+      The enabled SSL VPN configuration explicitly references an unrestricted
+      source address. Verify its interfaces, exposure and authentication controls.
+    impact: >-
+      An externally reachable VPN service may be targeted from untrusted networks.
+    commentary_impact: >-
+      An unrestricted source does not establish internet reachability or weak
+      authentication. Public access may be required for remote users.
+    executive_summary: >-
+      SSL VPN source restrictions require review alongside the service's
+      effective exposure and authentication controls.
+    recommendation: >-
+      Confirm the business requirement and apply appropriate source restrictions
+      and strong authentication where practical.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  fortigate-external-admin-review:
+    title: Potential external administrative access requires review
+    commentary_title: Potential External Administrative Access
+    category: access-control
+    severity: medium
+    description: >-
+      Enabled policies {rule_ids} reference WAN-facing source interfaces, public
+      or unrestricted sources and administrative TCP services. Verify the
+      destination service, source scope and effective reachability.
+    impact: >-
+      Reachable administrative services may be exposed to credential attacks or exploitation.
+    commentary_impact: >-
+      Routing, NAT, other rules and the destination service determine actual
+      reachability. A public source address does not establish whether it is trusted.
+    executive_summary: >-
+      Some policies may permit external access to administrative services and
+      require validation of their source restrictions and effective reachability.
+    recommendation: >-
+      Confirm the business need and restrict administrative access to approved
+      sources and protected management paths.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  fortigate-order-review:
+    title: Potential FortiGate policy-order conflict requires review
+    commentary_title: Potential Firewall Policy-Order Conflict
+    category: access-control
+    severity: medium
+    description: >-
+      Policies {rule_ids} include an earlier allow and a later deny with matching
+      parsed interfaces, addresses and unrestricted services. Verify effective
+      policy processing.
+    impact: >-
+      An earlier rule may prevent a later restriction from applying to the same traffic.
+    commentary_impact: >-
+      This comparison covers exact parsed references and selected uncomplicated
+      policies only. Other policies, routing and runtime state are not established.
+    executive_summary: >-
+      A potential policy-order conflict requires validation against the effective policy.
+    recommendation: >-
+      Review and test effective policy order and traffic scope before changing the configuration.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final

@@ -333,6 +333,11 @@ class CiscoParser:
                 "No ACL bindings were identified; access-list applicability "
                 "could not be established."
             )
+        if not any(rule.metadata.get("bindings") for rule in config.rules):
+            config.unavailable_review_areas.update({
+                "Access and services", "Temporary access", "Administration",
+                "Logging and time", "Inspection bypass",
+            })
         config.parse_warnings.append(
             "Cisco access checks cover bound ACL entries. Rule-order checks identify only exact "
             "potential overlaps; routing, dynamic objects, NAT reachability and effective "

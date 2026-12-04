@@ -5,10 +5,11 @@ import re
 
 from audit_workbench.firewall.analysis.any_any import find_unrestricted_allow_rules
 from audit_workbench.firewall.analysis.assessment_context import (
-    _resolve,
     exclude_assessment_rules,
     find_temporary_access,
+    has_public_or_unrestricted_source,
 )
+from audit_workbench.firewall.analysis.policy_logging import find_policy_logging_gaps
 from audit_workbench.firewall.analysis.services import (
     LEGACY_NAMES,
     LEGACY_PORTS,
@@ -124,16 +125,6 @@ def _external_zone(rule: FirewallRule, config: FirewallConfig) -> bool:
     return False
 
 
-def _public_or_unrestricted_source(rule: FirewallRule, config: FirewallConfig) -> bool:
-    for reference in rule.source_addresses:
-        if reference.casefold() in _WILDCARDS:
-            return True
-        ranges, _ = _resolve(reference, config, set())
-        if any(first.is_global and last.is_global for first, last, _ in ranges):
-            return True
-    return False
-
-
 def _all_ip(rule: FirewallRule, config: FirewallConfig) -> bool:
     protocol = rule.metadata.get("protocol", "")
     return (
@@ -185,6 +176,7 @@ def run_cisco_checks(
     config, _ = exclude_assessment_rules(config, assessment_ips)
     bound = [rule for rule in config.rules if rule.metadata.get("bindings")]
     findings = find_unrestricted_allow_rules(replace(config, rules=bound))
+    findings.extend(find_policy_logging_gaps(replace(config, rules=bound)))
     definitions = load_finding_definitions()
     legacy = [
         (rule, matching_rule_services(rule, config, LEGACY_NAMES, LEGACY_PORTS))
@@ -220,7 +212,7 @@ def run_cisco_checks(
         rule for rule in bound
         if rule.enabled and rule.action in {"permit", "trust"}
         and _external_zone(rule, config)
-        and _public_or_unrestricted_source(rule, config)
+        and has_public_or_unrestricted_source(rule, config)
         and matching_rule_services(rule, config, set(), {22, 23, 3389}, protocols={"tcp"})
     ]
     if admin:

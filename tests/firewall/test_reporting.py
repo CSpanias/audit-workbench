@@ -323,7 +323,7 @@ class FortiOSReportingTests(unittest.TestCase):
             item for item in report["findings"] if item["id"] == "temporary-access-review"
         )
         self.assertEqual(temporary["severity"], "info")
-        self.assertEqual(temporary["affected_objects"], ["Policy 1"])
+        self.assertEqual(temporary["affected_objects"], ["Policy 1", "Policy 50"])
         self.assertEqual(
             temporary["evidence"]["rules"][0]["source_address_scopes"],
             ["assessment-host: 10.1.0.35", "other-host: 10.1.0.26"],
@@ -343,6 +343,94 @@ class FortiOSReportingTests(unittest.TestCase):
             next(self.directory.glob("fortigate-*.html")).read_text(encoding="utf-8"),
         )
 
+    def test_ssl_vpn_source_check_requires_explicit_unrestricted_source(self) -> None:
+        for source, status, expected in (
+            ("all", "enable", True),
+            ("all", "disable", False),
+            ("staff all hosts", "enable", False),
+            ("staff", "enable", False),
+        ):
+            with self.subTest(source=source, status=status):
+                self.config_path.write_text(
+                    "config vpn ssl settings\n"
+                    f' set status {status}\n set source-address "{source}"\n'
+                    " set source-interface \"wan1\"\n set port 443\nend\n",
+                    encoding="utf-8",
+                )
+                config = FortigateParser().parse(str(self.config_path))
+                findings = run_fortigate_checks(config)
+                self.assertEqual(
+                    "fortigate-vpn-source-review" in {item.id for item in findings}, expected
+                )
+
+    def test_external_admin_check_respects_interfaces_sources_and_transport(self) -> None:
+        self.config_path.write_text(
+            "config system interface\n edit \"wan1\"\n set role wan\n next\nend\n"
+            "config firewall service custom\n edit \"udp22\"\n"
+            " set udp-portrange 22\n next\n edit \"udp23\"\n set udp-portrange 23\n next\n"
+            " edit \"RDP\"\n set udp-portrange 3389\n next\nend\n"
+            "config firewall service group\n edit \"TELNET\"\n set member \"udp23\"\n next\nend\n"
+            "config firewall policy\n"
+            " edit 1\n set srcintf \"wan1\"\n set srcaddr \"all\"\n"
+            " set dstaddr \"server\"\n set action accept\n set service \"SSH\"\n next\n"
+            " edit 2\n set srcintf \"inside\"\n set srcaddr \"all\"\n"
+            " set dstaddr \"server\"\n set action accept\n set service \"SSH\"\n next\n"
+            " edit 3\n set srcintf \"wan1\"\n set srcaddr \"all\"\n"
+            " set dstaddr \"server\"\n set action accept\n set service \"udp22\"\n next\n"
+            " edit 4\n set srcintf \"wan1\"\n set srcaddr \"all\"\n"
+            " set srcaddr-negate enable\n set dstaddr \"server\"\n"
+            " set action accept\n set service \"SSH\"\n next\n"
+            " edit 5\n set srcintf \"wan1\"\n set srcaddr \"all\"\n"
+            " set dstaddr \"server\"\n set dstaddr-negate enable\n"
+            " set action accept\n set service \"SSH\"\n next\n"
+            " edit 6\n set srcintf \"wan1\"\n set srcaddr \"all\"\n"
+            " set dstaddr \"server\"\n set action accept\n set service \"RDP\"\n next\n"
+            " edit 7\n set srcintf \"wan1\"\n set srcaddr \"all\"\n"
+            " set dstaddr \"server\"\n set action accept\n set service \"TELNET\"\n next\nend\n",
+            encoding="utf-8",
+        )
+        config = FortigateParser().parse(str(self.config_path))
+        finding = next(
+            f for f in run_fortigate_checks(config) if f.id == "fortigate-external-admin-review"
+        )
+        self.assertEqual(finding.affected_objects, ["Policy 1", "Policy 5"])
+        self.assertEqual(finding.data["rules"][1]["destination_negated"], "Yes")
+
+    def test_policy_order_check_requires_matching_unconditional_scopes(self) -> None:
+        def policy(identifier: int, action: str, extra: str = "") -> str:
+            return (
+                f" edit {identifier}\n set srcintf \"inside\"\n set dstintf \"outside\"\n"
+                " set srcaddr \"internal\"\n set dstaddr \"all\"\n"
+                f" set action {action}\n set schedule \"always\"\n set service \"ALL\"\n"
+                f"{extra} next\n"
+            )
+        for extra, expected in (
+            ("", True),
+            (" set groups \"restricted-users\"\n", False),
+            (" set srcaddr-negate enable\n", False),
+            (" set schedule \"business-hours\"\n", False),
+            (" append srcaddr \"other\"\n", False),
+        ):
+            with self.subTest(extra=extra):
+                self.config_path.write_text(
+                    "config firewall policy\n" + policy(1, "accept", extra)
+                    + policy(2, "deny") + "end\n",
+                    encoding="utf-8",
+                )
+                config = FortigateParser().parse(str(self.config_path))
+                findings = run_fortigate_checks(config)
+                self.assertEqual(
+                    "fortigate-order-review" in {item.id for item in findings}, expected
+                )
+                if expected:
+                    finding = next(f for f in findings if f.id == "fortigate-order-review")
+                    self.assertEqual(finding.affected_objects, ["Policy 1", "Policy 2"])
+                    config.service_definitions["ALL"] = {"udp-portrange": ["1-65535"]}
+                    self.assertNotIn(
+                        "fortigate-order-review",
+                        {item.id for item in run_fortigate_checks(config)},
+                    )
+
     def test_checks_cover_unrestricted_admin_vip_legacy_logging_and_ntp(self) -> None:
         findings = run_fortigate_checks(self.config)
         identifiers = {finding.id for finding in findings}
@@ -355,6 +443,7 @@ class FortiOSReportingTests(unittest.TestCase):
                 "legacy-service-policy",
                 "policy-logging-gap",
                 "ntp-server-review",
+                "fortigate-external-admin-review",
             },
         )
         legacy_finding = next(item for item in findings if item.id == "legacy-service-policy")

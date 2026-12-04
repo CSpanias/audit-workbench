@@ -19,7 +19,7 @@ does not identify the gateway.
 Guided reviews include the existing Audit Companion assessments for MDM,
 Microsoft Always On VPN, BeyondTrust PRA, and VoIP. Firewall configuration
 review supports FortiOS and Cisco ASA/FTD text exports, and limited
-policy inventory from WatchGuard Firebox configuration report PDFs.
+policy-summary checks from WatchGuard Firebox configuration report PDFs.
 Guided reviews show progress and evidence guidance. Configuration reviews show
 progress and concise findings in the terminal; configuration details remain in
 the generated reports.
@@ -67,8 +67,10 @@ limitations. The Workbench-native packs use a separate evidence model. Runs
 from different methods cannot yet be combined into one assessment.
 
 Firewall parser findings are review indicators, not proof of reachability or
-exploitability. FortiOS VDOM-scoped exports are not supported. WatchGuard PDF
-support is limited to policy inventory and does not run security checks.
+exploitability. Reports show which review areas are only partially assessed or
+not assessed. FortiOS VDOM-scoped exports are not supported. WatchGuard PDF
+checks are limited to policy-summary logging, temporary-access names and
+literal Any endpoints in supported policy detail tables.
 
 Assessment output may contain customer names, configuration locations, and
 security findings. Treat generated reports as sensitive and store or share them

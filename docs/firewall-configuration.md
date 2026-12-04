@@ -9,7 +9,7 @@ reachability or exploitation.
 | --- | --- |
 | FortiOS text backup | Parses supported configuration sections and runs FortiGate checks. VDOM-scoped exports are not supported. |
 | Cisco ASA/FTD text export | Parses supported interfaces, objects, ACLs and selected VPN group-policy references. Access checks cover bound ACL entries. |
-| WatchGuard Firebox Configuration Report PDF | Inventories the policy summary only. Rule addresses, services and detailed settings are not parsed, and no security checks are run. |
+| WatchGuard Firebox Configuration Report PDF | Reviews policy logging and temporary-access names from the summary, and literal Any endpoints in supported policy detail tables. Other addresses, services and detailed settings are not parsed. |
 
 Cisco reviews identify supported FTD policy names and group expanded entries
 in selected findings. Review indicators cover temporary access, Trust actions,
@@ -24,8 +24,13 @@ warnings. Standard ACLs are excluded from checks, including split-tunnel
 checks. Cisco VPN, administrator, authentication-server and NAT inventories
 are incomplete. Firmware vulnerability checks are not performed.
 
+Reports show the coverage and limitations for each review area. A partial
+check does not establish that all controls in that area were assessed.
+
 FortiGate checks cover selected policy, administrative access, logging,
-authentication and time-source indicators. They do not prove runtime state,
+authentication and time-source indicators. They also flag an explicitly
+unrestricted SSL VPN source and exact potential allow-before-deny overlaps
+for supported uncomplicated policies. They do not prove runtime state,
 business purpose or reachability. Review the warnings and validate findings
 against the source and the actual environment.
 
@@ -33,11 +38,11 @@ against the source and the actual environment.
 
 Optionally enter assessment host IP addresses as a comma-separated list. A rule
 is excluded from ordinary automated checks only when its source or destination
-is resolved entirely to the supplied individual hosts. Cisco entries may still
+is resolved entirely to the supplied individual hosts. Entries may still
 appear as temporary-access review indicators so that testing rules can be
 reviewed after the assessment. Shared, unresolved or dynamic scopes do not
 establish a dedicated rule. The JSON report records matches, unresolved
-references and excluded rules. Firebox PDF inventories do not include rule
+references and excluded rules. Firebox PDF parsing does not resolve rule
 addresses, so host matching is unavailable.
 
 The tool extracts selected configuration fields and does not intentionally

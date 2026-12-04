@@ -5,7 +5,7 @@ reviews together in one interactive tool.
 
 | Assessment | Guided review | Configuration review |
 | --- | --- | --- |
-| Firewall | General firewall controls | FortiOS and Cisco ASA/FTD exports; limited WatchGuard Firebox PDF inventory |
+| Firewall | General firewall controls | FortiOS and Cisco ASA/FTD exports; limited WatchGuard Firebox PDF policy-summary checks |
 | VPN and remote access | Microsoft Always On VPN, BeyondTrust PRA, Barracuda VPN | Not available |
 | MDM | Microsoft Intune for iOS/iPadOS and Android | Not available |
 | VoIP | AudioCodes platforms | Not available |

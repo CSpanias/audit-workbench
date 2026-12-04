@@ -48,7 +48,28 @@ def service_matches(
     protocols: set[str] | None = None,
 ) -> bool:
     normalized = name.strip().lower()
-    if normalized in target_names:
+    if normalized in target_names and not (
+        protocols and any(group.lower() == normalized for group in config.service_groups)
+    ):
+        definition = next(
+            (fields for service, fields in config.service_definitions.items()
+             if service.lower() == normalized),
+            None,
+        )
+        if protocols and definition:
+            explicit = {value.casefold() for value in definition.get("protocol", [])}
+            if explicit and explicit <= {"tcp", "udp", "sctp"}:
+                if not explicit.intersection(protocols):
+                    return False
+            elif explicit and not explicit <= {"ip", "tcp/udp/sctp"}:
+                return False
+            transports = {
+                key.split("-", maxsplit=1)[0]
+                for key in ("tcp-portrange", "udp-portrange", "sctp-portrange")
+                if definition.get(key)
+            }
+            if transports and not transports.intersection(protocols):
+                return False
         return True
 
     visited = visited or set()

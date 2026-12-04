@@ -66,6 +66,7 @@ class FirewallConfig:
     config_build: str | None = None
     parse_warnings: list[str] = field(default_factory=list)
     unavailable_inventory: set[str] = field(default_factory=set)
+    unavailable_review_areas: set[str] = field(default_factory=set)
     checks_supported: bool = True
 
     # ---------------------------------------------------------------------------

@@ -93,6 +93,17 @@ def _resolve(
     return ([result], set()) if result else ([], {reference})
 
 
+def has_public_or_unrestricted_source(rule: FirewallRule, config: FirewallConfig) -> bool:
+    """Identify explicit unrestricted or resolved public source references."""
+    for reference in rule.source_addresses:
+        if reference.casefold() in _WILDCARDS | {"0.0.0.0/0", "::/0"}:
+            return True
+        ranges, _ = _resolve(reference, config, set())
+        if any(first.is_global and last.is_global for first, last, _ in ranges):
+            return True
+    return False
+
+
 def _dedicated_reference(
     reference: str, config: FirewallConfig, addresses: set[Address], visited: set[str]
 ) -> bool:
@@ -246,7 +257,9 @@ def find_temporary_access(
     affected: list[str] = []
     evidence: list[dict[str, Any]] = []
     for kind, rule in rules:
-        if not rule.enabled or rule.action.lower() not in {"accept", "allow", "permit", "trust"}:
+        if not rule.enabled or rule.action.lower() not in {
+            "accept", "allow", "permit", "trust", "proxy"
+        }:
             continue
         name_match = _TESTING_TERMS.search((rule.name or "").replace("_", " ").replace("-", " "))
         comment_match = _TESTING_TERMS.search(

@@ -3,8 +3,18 @@
 import ipaddress
 import re
 
-from audit_workbench.firewall.analysis.assessment_context import exclude_assessment_rules, find_temporary_access
-from audit_workbench.firewall.analysis.services import LEGACY_NAMES, LEGACY_PORTS, matching_rule_services, port_ranges_match
+from audit_workbench.firewall.analysis.assessment_context import (
+    exclude_assessment_rules,
+    find_temporary_access,
+    has_public_or_unrestricted_source,
+)
+from audit_workbench.firewall.analysis.policy_logging import find_policy_logging_gaps
+from audit_workbench.firewall.analysis.services import (
+    LEGACY_NAMES,
+    LEGACY_PORTS,
+    matching_rule_services,
+    port_ranges_match,
+)
 from audit_workbench.firewall.common.finding_definitions import load_finding_definitions
 from audit_workbench.firewall.common.text import number_as_words
 from audit_workbench.firewall.models.finding import Finding, FindingDefinition
@@ -39,6 +49,34 @@ def _finding(
 
 def _is_wildcard(value: str) -> bool:
     return value.strip().lower() in _WILDCARDS
+
+
+def _all_protocols(name: str, config: FirewallConfig, visited: set[str] | None = None) -> bool:
+    key = name.casefold()
+    seen = visited or set()
+    if key in seen:
+        return False
+    seen = seen | {key}
+    group = next(
+        (members for group_name, members in config.service_groups.items()
+         if group_name.casefold() == key),
+        None,
+    )
+    if group is not None:
+        return any(_all_protocols(member, config, seen) for member in group)
+    definition = next(
+        (fields for service_name, fields in config.service_definitions.items()
+         if service_name.casefold() == key),
+        None,
+    )
+    if definition is not None:
+        return (
+            [value.casefold() for value in definition.get("protocol", [])] == ["ip"]
+            and not any(definition.get(field) for field in (
+                "tcp-portrange", "udp-portrange", "sctp-portrange"
+            ))
+        )
+    return key == "all"
 
 
 def _is_open(rule: FirewallRule) -> bool:
@@ -151,6 +189,7 @@ def run_fortigate_checks(
     config: FirewallConfig, assessment_ips: list[str] | None = None
 ) -> list[Finding]:
     """Run the currently supported FortiGate review checks."""
+    original = config
     config, _ = exclude_assessment_rules(config, assessment_ips)
     definitions = load_finding_definitions()
     findings: list[Finding] = []
@@ -319,6 +358,41 @@ def run_fortigate_checks(
             )
         )
 
+    vip_rule_ids = {rule.id for rule, _ in admin_vip_rules}
+    external_admin_rules = [
+        rule for rule in enabled_rules
+        if rule.id not in vip_rule_ids
+        and str(rule.metadata.get("srcaddr-negate", "")).lower() != "enable"
+        and _rule_from_wan(rule, config, wan)
+        and has_public_or_unrestricted_source(rule, config)
+        and matching_rule_services(
+            rule, config, _ADMIN_SERVICES, _ADMIN_PORTS, protocols={"tcp"}
+        )
+    ]
+    if external_admin_rules:
+        definition = definitions["fortigate-external-admin-review"]
+        findings.append(
+            _finding(
+                definition,
+                {"rule_ids": ", ".join(rule.id for rule in external_admin_rules)},
+                [f"Policy {rule.id}" for rule in external_admin_rules],
+                {"rules": [{
+                    "id": rule.id,
+                    "name": rule.name,
+                    "source_interfaces": rule.source_zones,
+                    "destination_interfaces": rule.destination_zones,
+                    "source_addresses": rule.source_addresses,
+                    "destination_addresses": rule.destination_addresses,
+                    "destination_negated": (
+                        "Yes"
+                        if str(rule.metadata.get("dstaddr-negate", "")).lower() == "enable"
+                        else "No"
+                    ),
+                    "services": rule.services,
+                } for rule in external_admin_rules]},
+            )
+        )
+
     legacy_rules: list[tuple[FirewallRule, list[str]]] = []
     for rule in enabled_rules:
         matched = matching_rule_services(rule, config, LEGACY_NAMES, LEGACY_PORTS)
@@ -368,21 +442,75 @@ def run_fortigate_checks(
         definition = definitions["logging-coverage-gap"]
         findings.append(_finding(definition, {}, ["Remote logging configuration"], {}))
 
-    unlogged_rules = [
-        rule
-        for rule in config.rules
-        if rule.enabled and rule.action.lower() in _ALLOW_ACTIONS | {"deny"}
-        if rule.logging and rule.logging.lower() in {"disable", "off"}
-    ]
-    if unlogged_rules:
-        definition = definitions["policy-logging-gap"]
-        rule_ids = [rule.id for rule in unlogged_rules]
+    findings.extend(find_policy_logging_gaps(config))
+
+    vpn = config.ssl_vpn
+    source = vpn.get("source-address", "")
+    if vpn.get("status", "enable").lower() != "disable" and _is_wildcard(source):
+        definition = definitions["fortigate-vpn-source-review"]
+        findings.append(
+            _finding(
+                definition, {}, ["SSL VPN"],
+                {"rules": [{
+                    "id": "SSL VPN",
+                    "source_interfaces": (
+                        [vpn["source-interface"]] if vpn.get("source-interface") else []
+                    ),
+                    "source_addresses": [source],
+                    "services": [f"TCP/{vpn['port']}"] if vpn.get("port") else [],
+                }]},
+            )
+        )
+
+    pairs = []
+    for index, later in enumerate(config.rules):
+        if not (
+            later.enabled and later.action == "deny"
+            and later.metadata.get("order_fields_supported")
+            and (later.schedule or "").lower() == "always"
+            and later.source_zones and later.destination_zones
+            and later.source_addresses and later.destination_addresses
+            and not any(str(later.metadata.get(key, "")).lower() == "enable"
+                        for key in ("srcaddr-negate", "dstaddr-negate"))
+            and any(_all_protocols(service, config) for service in later.services)
+        ):
+            continue
+        for earlier in config.rules[:index]:
+            if (
+                earlier.enabled and earlier.action in _ALLOW_ACTIONS
+                and earlier.metadata.get("order_fields_supported")
+                and (earlier.schedule or "").lower() == "always"
+                and earlier.source_zones == later.source_zones
+                and earlier.destination_zones == later.destination_zones
+                and earlier.source_addresses == later.source_addresses
+                and earlier.destination_addresses == later.destination_addresses
+                and not any(str(earlier.metadata.get(key, "")).lower() == "enable"
+                            for key in ("srcaddr-negate", "dstaddr-negate"))
+                and any(_all_protocols(service, config) for service in earlier.services)
+            ):
+                pairs.append((earlier, later))
+                break
+    if pairs:
+        definition = definitions["fortigate-order-review"]
+        rules = list({rule.id: rule for pair in pairs for rule in pair}.values())
         findings.append(
             _finding(
                 definition,
-                {"rule_ids": ", ".join(rule_ids)},
-                [f"Policy {rule_id}" for rule_id in rule_ids],
-                {"rules": rule_ids, "logging_values": [rule.logging for rule in unlogged_rules]},
+                {"rule_ids": ", ".join(rule.id for rule in rules)},
+                [f"Policy {rule.id}" for rule in rules],
+                {"rules": [{
+                    "id": rule.id,
+                    "name": rule.name,
+                    "source_interfaces": rule.source_zones,
+                    "destination_interfaces": rule.destination_zones,
+                    "source_addresses": rule.source_addresses,
+                    "destination_addresses": rule.destination_addresses,
+                    "services": rule.services,
+                    "indicators": [
+                        f"Earlier policy {earlier.id}; later deny policy {later.id}"
+                        for earlier, later in pairs if rule in (earlier, later)
+                    ],
+                } for rule in rules]},
             )
         )
 
@@ -429,5 +557,5 @@ def run_fortigate_checks(
             )
         )
 
-    findings.extend(find_temporary_access(config, assessment_ips))
+    findings.extend(find_temporary_access(original, assessment_ips))
     return findings

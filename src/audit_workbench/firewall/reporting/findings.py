@@ -8,6 +8,7 @@ from typing import Any
 from audit_workbench.firewall.analysis.assessment_context import build_assessment_context
 from audit_workbench.firewall.models.finding import Finding
 from audit_workbench.firewall.models.firewall import FirewallConfig
+from audit_workbench.firewall.reporting.coverage import review_coverage
 from audit_workbench.firewall.reporting.narrative import build_narratives
 
 
@@ -60,6 +61,10 @@ def build_report(
         "source": source_name,
         "checks_run": config.checks_supported,
         "parse_warnings": config.parse_warnings,
+        "review_coverage": (
+            review_coverage(config.vendor, config.unavailable_review_areas)
+            if config.checks_supported else []
+        ),
         "device": {
             "vendor": config.vendor,
             "hostname": config.hostname,
@@ -89,7 +94,7 @@ def build_report(
             "severity_counts": severity_counts,
             "enabled_policies": sum(rule.enabled for rule in config.rules),
             "permitting_policies": sum(
-                rule.enabled and rule.action.lower() in {"accept", "allow", "permit", "trust"}
+                rule.enabled and rule.action.lower() in {"accept", "allow", "permit", "trust", "proxy"}
                 for rule in config.rules
             ),
         },

@@ -22,6 +22,7 @@ class _Node:
     name: tuple[str, ...]
     line: int
     settings: dict[str, list[str]] = field(default_factory=dict)
+    operations: set[str] = field(default_factory=set)
     children: list[_Node] = field(default_factory=list)
 
 
@@ -49,6 +50,7 @@ def _parse_document(lines: list[str]) -> list[_Node]:
             command = re.match(r"(set|unset|append|select)\s+(\S+)(?:\s+(.*))?$", line)
             if command and stack:
                 operation, key, value = command.groups()
+                stack[-1].operations.add(operation)
                 stack[-1].settings[key] = _tokens(value or "") if operation != "unset" else []
                 continue
             if line == "next":
@@ -133,6 +135,11 @@ def _interface_address(values: list[str]) -> str | None:
 
 def _rule(node: _Node) -> FirewallRule:
     status = _text(node, "status", "enable").lower()
+    order_fields = {
+        "name", "uuid", "status", "srcintf", "dstintf", "srcaddr", "dstaddr", "action",
+        "schedule", "service", "logtraffic", "comments", "nat", "ippool", "poolname",
+        "policyid", "srcaddr-negate", "dstaddr-negate",
+    }
     return FirewallRule(
         id=" ".join(node.name),
         name=_text(node, "name") or None,
@@ -147,19 +154,18 @@ def _rule(node: _Node) -> FirewallRule:
         logging=_text(node, "logtraffic") or None,
         nat=_text(node, "nat").lower() == "enable" if _values(node, "nat") else None,
         comments=_text(node, "comments") or None,
-        metadata=_text_fields(
-            node,
-            (
-                "policyid",
-                "ippool",
-                "poolname",
-                "utm-status",
-                "inspection-mode",
-                "groups",
-                "srcaddr-negate",
-                "dstaddr-negate",
+        metadata={
+            **_text_fields(
+                node,
+                (
+                    "policyid", "ippool", "poolname", "utm-status", "inspection-mode",
+                    "groups", "srcaddr-negate", "dstaddr-negate",
+                ),
             ),
-        ),
+            "order_fields_supported": (
+                set(node.settings).issubset(order_fields) and node.operations <= {"set"}
+            ),
+        },
     )
 
 

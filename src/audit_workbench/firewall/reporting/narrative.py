@@ -645,6 +645,17 @@ def build_narratives(report: dict[str, Any]) -> dict[str, str]:
             "### Parsing limitations\n\n"
             + "\n".join(f"- {_text(warning)}" for warning in report["parse_warnings"])
         )
+    coverage = report.get("review_coverage", [])
+    if coverage:
+        commentary.append(
+            "### Automated check coverage\n\n"
+            "Partial coverage is limited to supported parsed fields and does not establish "
+            "that the fields were present or controls were effective.\n\n"
+            + _table(
+                ["Review area", "Coverage", "Scope"],
+                [[item["area"], item["status"], item["scope"]] for item in coverage],
+            )
+        )
     if not findings and report.get("checks_run", True):
         commentary.append("No findings were identified by the applicable checks.")
     grouped: dict[str, list[dict[str, Any]]] = {}

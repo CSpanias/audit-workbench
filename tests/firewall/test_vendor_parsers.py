@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from audit_workbench.firewall.analysis.cisco_checks import run_cisco_checks
 from audit_workbench.firewall.analysis.services import service_matches
+from audit_workbench.firewall.analysis.watchguard_checks import run_watchguard_checks
 from audit_workbench.firewall.common.vendor_detection import VendorDetector
 from audit_workbench.firewall.parsers.cisco import CiscoParser
 from audit_workbench.firewall.parsers.watchguard import WatchGuardParser
@@ -309,6 +310,28 @@ access-group EDGE global
         self.assertTrue(service_matches("tcp-only", config, set(), {80}, protocols={"tcp"}))
         self.assertFalse(service_matches("tcp-only", config, set(), {80}, protocols={"udp"}))
 
+    def test_logging_check_only_flags_enabled_bound_explicitly_disabled_entries(self) -> None:
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write(
+                "access-list EDGE extended permit ip host 10.1.1.5 any log disable\n"
+                "access-list EDGE extended deny ip host 10.1.1.6 any log disable inactive\n"
+                "access-list UNUSED extended permit ip host 10.1.1.7 any log disable\n"
+            )
+        config = CiscoParser().parse(str(self.path))
+        finding = next(f for f in run_cisco_checks(config) if f.id == "policy-logging-gap")
+        self.assertEqual(len(finding.affected_objects), 1)
+        self.assertIn("EDGE", finding.affected_objects[0])
+
+    def test_unbound_acl_coverage_is_not_reported_as_assessed(self) -> None:
+        self.path.write_text(
+            "NGFW Version 7.4.0\naccess-list UNUSED extended permit ip any any\n",
+            encoding="utf-8",
+        )
+        config = CiscoParser().parse(str(self.path))
+        report = build_report(config, run_cisco_checks(config), "cisco.conf")
+        access = next(item for item in report["review_coverage"] if item["area"] == "Access and services")
+        self.assertEqual(access["status"], "Not assessed")
+
 
 class _Page:
     def __init__(self, text: str, layout: str) -> None:
@@ -351,7 +374,77 @@ Firewall Policies Details
             ],
         )
         self.assertEqual(config.rules[0].logging, "enable")
-        self.assertTrue(any("no security checks" in warning for warning in config.parse_warnings))
+        self.assertTrue(any("Assessment-host matching is unavailable" in item for item in config.parse_warnings))
+
+    def test_summary_checks_and_coverage_do_not_claim_unparsed_controls(self) -> None:
+        page = _Page(
+            "Firebox Configuration Report",
+            "Order  Status  Action  Policy Name  Log  Alarm\n"
+            "1  Enabled  Allow  Pen Test  Disabled  Disabled\n"
+            "2  Disabled  Allow  Old Test  Disabled  Disabled\n"
+            "3  Enabled  Proxy  Web  Disabled  Disabled\n"
+            "4  Enabled  Denied  Blocked  Disabled  Disabled\n"
+            "Firewall Policies Details\n",
+        )
+        with patch(
+            "audit_workbench.firewall.parsers.watchguard.PdfReader",
+            return_value=SimpleNamespace(is_encrypted=False, pages=[page]),
+        ):
+            config = WatchGuardParser().parse("report.pdf")
+        findings = run_watchguard_checks(config, ["192.0.2.1"])
+        self.assertEqual({f.id for f in findings}, {"policy-logging-gap", "temporary-access-review"})
+        logging = next(f for f in findings if f.id == "policy-logging-gap")
+        temporary = next(f for f in findings if f.id == "temporary-access-review")
+        self.assertEqual(logging.affected_objects, ["Policy 1", "Policy 3", "Policy 4"])
+        self.assertEqual(temporary.affected_objects, ["Policy 1"])
+        report = build_report(config, findings, "report.pdf", ["192.0.2.1"])
+        access = next(item for item in report["review_coverage"] if item["area"] == "Access and services")
+        self.assertEqual(access["status"], "Not assessed")
+        self.assertIn("Automated check coverage", report["technical_commentary"])
+        self.assertFalse(report["assessment_context"]["addresses_available"])
+
+    def test_literal_any_endpoints_require_matching_unambiguous_details(self) -> None:
+        page = _Page(
+            "Firebox Configuration Report",
+            "Order  Status  Action  Policy Name  Log  Alarm\n"
+            "1  Enabled  Allow  Broad  Enabled  Disabled\n"
+            "2  Enabled  Allow  Ambiguous  Enabled  Disabled\n"
+            "Firewall Policies Details\n"
+            "Broad\nStatus      Action            From                To\n"
+            "Enabled     Allow       Any                 Any\n"
+            "                         Protocol        TCP\n"
+            "Ambiguous\nStatus      Action            From                To\n"
+            "Enabled     Allow       Any       Extra     Any\n"
+            "                         Protocol        TCP\n"
+            "2-2  Other section\n",
+        )
+        with patch(
+            "audit_workbench.firewall.parsers.watchguard.PdfReader",
+            return_value=SimpleNamespace(is_encrypted=False, pages=[page]),
+        ):
+            config = WatchGuardParser().parse("report.pdf")
+        broad = [f for f in run_watchguard_checks(config) if f.id == "broad-allow-rule"]
+        self.assertEqual([f.affected_objects for f in broad], [["Rule 1"]])
+        self.assertEqual(config.rules[1].source_addresses, [])
+        self.assertTrue(any("1 Firebox policy detail tables" in w for w in config.parse_warnings))
+
+    def test_detail_table_with_conflicting_policy_status_is_not_used(self) -> None:
+        page = _Page(
+            "Firebox Configuration Report",
+            "Order  Status  Action  Policy Name  Log  Alarm\n"
+            "1  Disabled  Allow  Broad  Enabled  Disabled\n"
+            "Firewall Policies Details\n"
+            "Broad\nStatus      Action            From                To\n"
+            "Enabled     Allow       Any                 Any\n"
+            "                         Protocol        TCP\n",
+        )
+        with patch(
+            "audit_workbench.firewall.parsers.watchguard.PdfReader",
+            return_value=SimpleNamespace(is_encrypted=False, pages=[page]),
+        ):
+            config = WatchGuardParser().parse("report.pdf")
+        self.assertEqual(config.rules[0].source_addresses, [])
+        self.assertIn("Access and services", config.unavailable_review_areas)
 
     def test_rejects_pdf_without_policy_summary(self) -> None:
         page = _Page("Firebox Configuration Report", "Report without a policy table")

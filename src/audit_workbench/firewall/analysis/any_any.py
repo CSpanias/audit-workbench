@@ -5,7 +5,7 @@ from audit_workbench.firewall.models.finding import Finding
 from audit_workbench.firewall.models.firewall import FirewallConfig
 
 _WILDCARDS = {"any", "any4", "any6", "all", "*", "0.0.0.0/0", "::/0"}
-_ALLOW_ACTIONS = {"accept", "allow", "permit", "trust"}
+_ALLOW_ACTIONS = {"accept", "allow", "permit", "trust", "proxy"}
 
 
 def find_unrestricted_allow_rules(config: FirewallConfig) -> list[Finding]:
