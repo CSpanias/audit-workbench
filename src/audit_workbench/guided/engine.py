@@ -144,6 +144,7 @@ def collect_context(
         if value is not None:
             context[field.id] = value
 
+        emit("", output_fn)
         note = prompt("Notes (optional): ", input_fn).strip()
         if note:
             notes[field.id] = note
@@ -175,7 +176,9 @@ def _collect_value(
         raw_value = prompt(prompt_text, input_fn).strip()
         if not raw_value:
             if field.required:
+                emit("", output_fn)
                 emit("A value is required.", output_fn, "red")
+                emit("", output_fn)
                 continue
             return None
 
@@ -186,7 +189,9 @@ def _collect_value(
                     raise ValueError
                 return value
             except ValueError:
+                emit("", output_fn)
                 emit("Enter a non-negative whole number.", output_fn, "red")
+                emit("", output_fn)
                 continue
 
         if field.type in ("choice", "multi_choice"):
@@ -206,6 +211,7 @@ def _collect_value(
                     if option in field.option_descriptions
                 ]
                 if descriptions:
+                    emit("", output_fn)
                     emit_panel(
                         "Selection guidance",
                         "\n\n".join(descriptions),
@@ -214,7 +220,9 @@ def _collect_value(
                     )
                 return chosen if field.type == "multi_choice" else chosen[0]
             except ValueError:
+                emit("", output_fn)
                 emit("Select a valid option number.", output_fn, "red")
+                emit("", output_fn)
                 continue
 
         return raw_value
@@ -290,8 +298,10 @@ def conduct_review(
         emit_detail("Expected", question.expected_value, "green", output_fn)
         emit("", output_fn)
         emit(
-            "1. Compliant       2. Non-compliant\n"
-            "3. Not applicable  4. Unknown",
+            "1. Compliant\n"
+            "2. Non-compliant\n"
+            "3. Not applicable\n"
+            "4. Unknown",
             output_fn,
         )
         emit("", output_fn)
@@ -306,9 +316,12 @@ def conduct_review(
             choice = prompt("Answer [1-4]: ", input_fn).strip()
             if choice in answers:
                 break
+            emit("", output_fn)
             emit("Select 1, 2, 3, or 4.", output_fn, "red")
+            emit("", output_fn)
 
-        notes = prompt("Notes (optional, Enter to skip): ", input_fn).strip() or None
+        emit("", output_fn)
+        notes = prompt("Notes (optional): ", input_fn).strip() or None
         responses.append(
             QuestionResponse(
                 question_id=question.id,

@@ -74,7 +74,9 @@ def _select(label: str, options: tuple[str, ...]) -> int:
         value = console.input("Select an option: ").strip()
         if value.isascii() and value.isdigit() and 1 <= int(value) <= len(options):
             return int(value) - 1
+        console.print()
         console.print("Select a valid option number.", style="red")
+        console.print()
 
 
 def _run_menu(output_dir: Path, csacyber: bool) -> None:

@@ -37,7 +37,19 @@ def test_firewall_pack_matches_parser_finding_ids() -> None:
     }.issubset({control.id for control in pack.controls})
 
 
-def test_manual_review_records_method_and_evidence() -> None:
+@pytest.mark.parametrize(
+    ("answer", "status"),
+    [
+        ("1", "compliant"),
+        ("2", "non_compliant"),
+        ("3", "partial"),
+        ("4", "not_applicable"),
+        ("5", "unknown"),
+        ("6", "not_assessed"),
+    ],
+)
+@pytest.mark.parametrize("notes", ["Verified using a test account.", ""])
+def test_manual_review_records_optional_notes(answer, status, notes) -> None:
     pack = AssessmentPack.model_validate(
         {
             "id": "test-pack",
@@ -55,20 +67,30 @@ def test_manual_review_records_method_and_evidence() -> None:
             ],
         }
     )
-    answers = iter(["1", "Verified using a test account.", "MFA policy", ""])
+    answers = iter([answer, notes])
+    prompts = []
+    events = []
+
+    def input_fn(message):
+        prompts.append(message)
+        events.append(message)
+        return next(answers)
 
     assessment = run_manual_review(
         pack,
         {},
         "ui_review",
-        input_fn=lambda _prompt: next(answers),
-        output_fn=lambda _message: None,
+        input_fn=input_fn,
+        output_fn=events.append,
     )
 
     result = assessment.controls[0]
-    assert result.effective_status == "compliant"
+    assert result.effective_status == status
     assert result.observations[0].method == "ui_review"
-    assert result.observations[0].evidence[0].source_reference == "MFA policy"
+    assert result.observations[0].evidence == []
+    assert result.observations[0].assessor_notes == (notes or None)
+    assert prompts == ["Status [1-6]: ", "Notes (optional): "]
+    assert events[events.index("Status [1-6]: ") + 1] == ""
 
 
 def test_disagreeing_methods_are_reported_as_conflicting(minimal_pack) -> None:
@@ -132,12 +154,13 @@ def test_missing_applicability_context_is_not_misreported_as_not_applicable(
     assert assessment.controls[0].effective_status == "not_assessed"
 
 
-def test_decisive_observation_requires_evidence() -> None:
+@pytest.mark.parametrize("method", ["configuration", "applicability"])
+def test_decisive_non_manual_observation_requires_evidence(method) -> None:
     with pytest.raises(ValueError, match="require at least one evidence item"):
         Observation(
             control_id="mfa",
-            method="interview",
-            status="compliant",
+            method=method,
+            status="not_applicable",
         )
 
 
@@ -216,7 +239,8 @@ def test_multi_choice_context_retries_duplicate_selections() -> None:
     )
 
     assert context == {"platforms": ["iOS", "Android"]}
-    assert "Select valid option number(s)." in output
+    error = output.index("Select valid option number(s).")
+    assert output[error - 1:error + 2] == ["", "Select valid option number(s).", ""]
 
 
 def test_native_context_uses_spaced_guided_layout() -> None:
@@ -239,7 +263,7 @@ def test_native_context_uses_spaced_guided_layout() -> None:
 
 
 def test_native_review_separates_guidance_and_shows_progress(minimal_pack) -> None:
-    answers = iter(["2", "MFA is disabled.", "Policy", ""])
+    answers = iter(["2", "MFA is disabled."])
     output: list[str] = []
     assessment = run_manual_review(
         minimal_pack,
@@ -256,7 +280,10 @@ def test_native_review_separates_guidance_and_shows_progress(minimal_pack) -> No
         "", "MFA", "", "Is MFA enforced?", "", "Evidence: Review the policy.", ""
     ]
     assert output[8:10] == ["Expected: MFA is enforced.", ""]
-    assert "3. Partially compliant   4. Not applicable" in output[10]
+    assert output[10] == (
+        "1. Compliant\n2. Non-compliant\n3. Partially compliant\n"
+        "4. Not applicable\n5. Unknown\n6. Not assessed"
+    )
     assert output[11] == ""
     assert output[-2].endswith("1/1 completed")
     assert output[-1] == ""

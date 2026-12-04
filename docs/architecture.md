@@ -24,7 +24,9 @@ answer. When decisive outcomes disagree, the effective status is
 `conflicting`; the individual observations remain available for assessor
 resolution. An `unknown` observation alongside a decisive result yields
 `needs_review`. `unknown` and `not_assessed` remain distinct from a compliant
-result. A decisive outcome requires at least one evidence item.
+result. Decisive configuration and applicability observations require at least
+one evidence item. Interview and UI review observations can instead be recorded
+with optional assessor notes, including without notes.
 Controls can repeat over selected context values, keeping each platform or
 environment scope independent during reconciliation.
 

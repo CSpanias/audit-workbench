@@ -154,7 +154,11 @@ class Observation(StrictModel):
 
     @model_validator(mode="after")
     def validate_supporting_evidence(self) -> "Observation":
-        if self.status in _DECISIVE_STATUSES and not self.evidence:
+        if (
+            self.method not in {"interview", "ui_review"}
+            and self.status in _DECISIVE_STATUSES
+            and not self.evidence
+        ):
             raise ValueError(
                 f"{self.status} observations require at least one evidence item"
             )

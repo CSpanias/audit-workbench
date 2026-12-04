@@ -1,6 +1,7 @@
 from audit_workbench.guided.engine import (
     applicable_items,
     build_results,
+    collect_context,
     conduct_review,
     expand_question_scopes,
     run_interview,
@@ -154,7 +155,7 @@ def test_interview_collects_setup_before_conditioned_context_and_questions() -> 
     assert output[output.index("Is the shared control enabled?") + 1] == ""
     assert "Expected: Enabled" in output
     assert (
-        "1. Compliant       2. Non-compliant\n3. Not applicable  4. Unknown"
+        "1. Compliant\n2. Non-compliant\n3. Not applicable\n4. Unknown"
         in output
     )
     first_question_index = output.index("Is the shared control enabled?")
@@ -197,7 +198,8 @@ def test_multi_choice_rejects_duplicate_selections() -> None:
     results = run_interview(pack, lambda _prompt: next(answers), output.append)
 
     assert results.context["platforms"] == ["iOS", "Android"]
-    assert "Select a valid option number." in output
+    error = output.index("Select a valid option number.")
+    assert output[error - 1:error + 2] == ["", "Select a valid option number.", ""]
 
 
 def test_interview_batches_repeated_questions_by_configured_scope() -> None:
@@ -251,7 +253,7 @@ def test_interview_batches_repeated_questions_by_configured_scope() -> None:
     assert all("Overall" not in line for line in progress_lines)
     assert not any(line.startswith("Domain:") for line in output)
     assert (
-        "1. Compliant       2. Non-compliant\n3. Not applicable  4. Unknown"
+        "1. Compliant\n2. Non-compliant\n3. Not applicable\n4. Unknown"
         in output
     )
 
@@ -259,23 +261,40 @@ def test_interview_batches_repeated_questions_by_configured_scope() -> None:
 def test_review_uses_clear_answer_and_optional_notes_prompts() -> None:
     pack = make_pack()
     prompts = []
+    events = []
     answers = iter(["1", ""])
 
     def input_fn(message: str) -> str:
         prompts.append(message)
+        events.append(message)
         return next(answers)
 
     conduct_review(
         [pack.questions[0]],
         {},
         input_fn,
-        lambda _message: None,
+        events.append,
     )
 
     assert prompts == [
         "Answer [1-4]: ",
-        "Notes (optional, Enter to skip): ",
+        "Notes (optional): ",
     ]
+    assert events[events.index("Answer [1-4]: ") + 1] == ""
+
+
+def test_context_separates_selection_from_optional_notes() -> None:
+    events = []
+    answers = iter(["1", ""])
+
+    def input_fn(message: str) -> str:
+        events.append(message)
+        return next(answers)
+
+    collect_context([make_pack().context[0]], input_fn=input_fn, output_fn=events.append)
+
+    selection = events.index("Select one or more options (comma-separated): ")
+    assert events[selection + 1:selection + 3] == ["", "Notes (optional): "]
 
 
 def test_guidance_uses_the_current_repeated_scope() -> None:

@@ -113,7 +113,9 @@ def collect_context(
                 prompt_text = "> "
             value = prompt(prompt_text, input_fn).strip()
             if not value and field.required:
+                emit("", output_fn)
                 emit("A value is required.", output_fn, "red")
+                emit("", output_fn)
                 continue
             if value:
                 if field.options:
@@ -131,7 +133,9 @@ def collect_context(
                         ):
                             raise ValueError
                     except ValueError:
+                        emit("", output_fn)
                         emit("Select valid option number(s).", output_fn, "red")
+                        emit("", output_fn)
                         continue
                     selected = [field.options[index - 1] for index in selections]
                     context[field.id] = selected if field.multiple else selected[0]
@@ -315,9 +319,12 @@ def run_manual_review(
         emit_detail("Expected", control.requirement, "green", output_fn)
         emit("", output_fn)
         emit(
-            "1. Compliant             2. Non-compliant\n"
-            "3. Partially compliant   4. Not applicable\n"
-            "5. Unknown               6. Not assessed",
+            "1. Compliant\n"
+            "2. Non-compliant\n"
+            "3. Partially compliant\n"
+            "4. Not applicable\n"
+            "5. Unknown\n"
+            "6. Not assessed",
             output_fn,
         )
         emit("", output_fn)
@@ -325,35 +332,19 @@ def run_manual_review(
             answer = prompt("Status [1-6]: ", input_fn).strip()
             if answer in _ANSWERS:
                 break
+            emit("", output_fn)
             emit("Select 1, 2, 3, 4, 5, or 6.", output_fn, "red")
+            emit("", output_fn)
 
         status = _ANSWERS[answer]
-        evidence = []
-        if status in {"compliant", "non_compliant", "partial", "not_applicable"}:
-            while True:
-                statement = prompt("Evidence or reason: ", input_fn).strip()
-                if statement:
-                    break
-                emit("Evidence or a reason is required for this status.", output_fn, "red")
-            source_reference = prompt(
-                "Evidence location (optional, e.g. UI page or config path): ",
-                input_fn,
-            ).strip()
-            evidence.append(
-                Evidence(
-                    statement=statement,
-                    source_reference=source_reference or None,
-                )
-            )
-
-        notes = prompt("Assessor notes (optional): ", input_fn).strip()
+        emit("", output_fn)
+        notes = prompt("Notes (optional): ", input_fn).strip()
         observations.append(
             Observation(
                 control_id=control.id,
                 scope=scope,
                 method=method,
                 status=status,
-                evidence=evidence,
                 assessor_notes=notes or None,
             )
         )

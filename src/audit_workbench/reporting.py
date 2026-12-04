@@ -35,6 +35,11 @@ def _render_html(assessment: Assessment) -> str:
         )
         evidence_items = []
         for observation in control.observations:
+            if not observation.evidence and observation.method in ("interview", "ui_review"):
+                evidence_items.append(
+                    f"<li><strong>{escape(observation.method.replace('_', ' ').title())}:</strong> "
+                    "No separate evidence recorded.</li>"
+                )
             for evidence in observation.evidence:
                 reference = (
                     f" <span class=\"reference\">({escape(evidence.source_reference)})</span>"
