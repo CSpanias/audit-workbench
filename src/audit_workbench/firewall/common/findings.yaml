@@ -113,8 +113,8 @@ findings:
       that may permit clear-text protocols and increase the risk of sensitive
       information being intercepted during transmission.
     recommendation: >-
-      Replace legacy protocols with secure alternatives, disable unused
-      services and helpers, and explicitly restrict or block insecure services.
+      Review broad service definitions and restrict them where feasible. Replace
+      legacy protocols when in use, and disable or restrict unnecessary services.
     references:
       - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
         url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
@@ -259,6 +259,121 @@ findings:
       Confirm the owner, purpose, and approved duration of the affected access
       with the firewall owner. Remove access that is no longer required and
       document or time-limit any access that must remain.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  cisco-trust-review:
+    title: Cisco Trust action requires review
+    commentary_title: Policies Using the Trust Action
+    category: access-control
+    severity: info
+    description: >-
+      Enabled rules {rule_ids} use the Trust action. Verify which inspection and
+      security controls apply to this traffic and whether bypassing inspection is justified.
+    impact: >-
+      Trusted traffic may bypass security inspection and reduce visibility into activity.
+    commentary_impact: >-
+      The Trust action can bypass further inspection. Confirm the effective processing
+      for the deployed platform and whether the affected traffic requires an exception.
+    executive_summary: >-
+      Some rules used the Trust action and require review to confirm the applicable
+      inspection controls and business justification.
+    recommendation: >-
+      Verify the inspection bypass and restrict or replace Trust actions where appropriate.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  cisco-external-admin-review:
+    title: Potential external administrative access requires review
+    commentary_title: Potential External Administrative Access
+    category: access-control
+    severity: medium
+    description: >-
+      Enabled rules {rule_ids} reference external-facing source interfaces,
+      public or unrestricted source addresses, and administrative TCP ports.
+      Confirm the target service, source scope and effective reachability.
+    impact: >-
+      Reachable administrative services may be exposed to credential attacks or exploitation.
+    commentary_impact: >-
+      The configuration is an indicator only; routing, NAT, other rules and the
+      target service determine actual reachability. Public addresses do not establish
+      whether a source is trusted or residential.
+    executive_summary: >-
+      Some rules may permit external access to administrative services and require
+      verification of source restrictions and effective reachability.
+    recommendation: >-
+      Confirm the business need and restrict administrative access to approved
+      sources and protected management paths.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  cisco-vpn-rule-review:
+    title: VPN-named rule with unrestricted source requires review
+    commentary_title: Potential VPN-Related Access from Unrestricted Sources
+    category: access-control
+    severity: info
+    description: >-
+      Enabled rules {rule_ids} have VPN-related names and unrestricted source
+      addresses on external-facing interfaces. Verify their actual purpose,
+      destination, authentication and effective exposure.
+    impact: >-
+      Unrestricted access to an exposed service can increase its attack surface.
+    commentary_impact: >-
+      A rule name does not prove that the destination is a VPN service or that
+      the rule is reachable. VPN services may legitimately need public access.
+    executive_summary: >-
+      VPN-named rules with unrestricted sources were identified for validation of
+      their purpose and effective exposure.
+    recommendation: >-
+      Confirm the service and business requirement, and apply appropriate source
+      restrictions and authentication controls where practical.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  cisco-order-review:
+    title: Potential Cisco ACL rule-order conflict requires review
+    commentary_title: Potential ACL Rule-Order Conflict
+    category: access-control
+    severity: medium
+    description: >-
+      Rules {rule_ids} include an earlier allow or Trust entry and a later deny
+      entry with matching parsed interfaces, addresses and unrestricted IP services.
+      Review their order and effective policy processing.
+    impact: >-
+      An earlier rule may prevent a later restriction from applying to the same traffic.
+    commentary_impact: >-
+      The comparison covers exact parsed references only and does not establish
+      effective policy processing, intervening rules, routing or runtime reachability.
+    executive_summary: >-
+      A potential rule-order conflict was identified and requires validation
+      against the effective access policy.
+    recommendation: >-
+      Review the effective rule order and traffic scope, and test that intended
+      restrictions apply before changing the configuration.
+    references:
+      - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  cisco-split-tunnel-review:
+    title: Split-tunnel ACL destination requires review
+    commentary_title: VPN Split-Tunnel ACL Review
+    category: remote-access
+    severity: info
+    description: >-
+      Split-tunnel ACL entries {rule_ids} contain unrestricted destination
+      references. Verify the group-policy associations and effective VPN access.
+    impact: >-
+      Excessive VPN access may increase exposure if users can reach resources
+      beyond those required for their roles.
+    commentary_impact: >-
+      An unrestricted destination in an extended ACL does not by itself establish
+      which networks are tunnelled or reachable. Confirm vendor semantics, source
+      scope, VPN policy, routing and additional access controls.
+    executive_summary: >-
+      Split-tunnel ACLs contained unrestricted destination references that
+      require validation against the effective VPN configuration.
+    recommendation: >-
+      Review the associated VPN group policies and confirm that tunnelled
+      networks and user access are limited to approved requirements.
     references:
       - title: "NIST SP 800-41 Rev. 1: Guidelines on Firewalls and Firewall Policy"
         url: https://csrc.nist.gov/pubs/sp/800/41/r1/final

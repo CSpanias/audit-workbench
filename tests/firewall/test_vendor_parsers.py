@@ -13,6 +13,7 @@ from audit_workbench.firewall.parsers.cisco import CiscoParser
 from audit_workbench.firewall.parsers.watchguard import WatchGuardParser
 from audit_workbench.firewall.reporting.findings import build_report
 from audit_workbench.firewall.reporting.html import render_html
+from audit_workbench.firewall.reporting.sureformat import export_sureformat
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -158,9 +159,155 @@ class CiscoParserTests(unittest.TestCase):
         config = CiscoParser().parse(str(self.path))
         findings = run_cisco_checks(config, ["10.1.1.1"])
         temporary = next(item for item in findings if item.id == "temporary-access-review")
-        self.assertEqual(len(temporary.affected_objects), 1)
+        self.assertEqual(len(temporary.affected_objects), 3)
         self.assertTrue(all("EDGE" in rule for rule in temporary.affected_objects))
-        self.assertEqual(len(temporary.data["rules"]), 1)
+        self.assertEqual(len(temporary.data["rules"]), 3)
+
+    def test_ftd_policy_names_are_grouped_and_testing_rules_remain_visible(self) -> None:
+        self.path.write_text(
+            """\
+NGFW Version 7.4.0
+object-group service broad
+ service-object ip
+access-list EDGE remark rule-id 42: ACCESS POLICY: Example
+access-list EDGE remark rule-id 42: L5 RULE: Pen_Test_Policy
+access-list EDGE advanced permit object-group broad ifc inside host 192.0.2.10 ifc outside any rule-id 42
+access-list EDGE advanced permit object-group broad ifc inside host 192.0.2.10 ifc outside2 any rule-id 42
+access-group EDGE global
+""",
+            encoding="utf-8",
+        )
+        config = CiscoParser().parse(str(self.path))
+        self.assertEqual([rule.name for rule in config.rules], ["Pen_Test_Policy"] * 2)
+        findings = run_cisco_checks(config)
+        legacy = next(f for f in findings if f.id == "legacy-service-policy")
+        self.assertEqual(len(legacy.affected_objects), 1)
+        self.assertEqual(len(legacy.data["rules"]), 1)
+        evidence = legacy.data["rules"][0]
+        self.assertEqual(len(evidence["interface_paths"]), 2)
+        self.assertEqual(evidence["resolved_services"], ["IP (all protocols)"])
+        self.assertIn(
+            r"Pen\_Test\_Policy",
+            build_report(config, findings, "cisco.conf")["technical_commentary"],
+        )
+        excluded_findings = run_cisco_checks(config, ["192.0.2.10"])
+        self.assertNotIn("legacy-service-policy", [f.id for f in excluded_findings])
+        temporary = next(f for f in excluded_findings if f.id == "temporary-access-review")
+        self.assertEqual(len(temporary.data["rules"]), 2)
+
+    def test_cisco_review_indicators_use_explicit_evidence(self) -> None:
+        self.path.write_text(
+            """\
+NGFW Version 7.4.0
+object-group service broad
+ service-object ip
+object-group service admin
+ service-object tcp destination eq 22
+object-group service vpn
+ service-object udp destination eq 1194
+object network external-host
+ host 8.8.8.8
+group-policy Remote attributes
+ split-tunnel-policy tunnelspecified
+ split-tunnel-network-list value REMOTE-SPLIT
+access-list REMOTE-SPLIT extended permit ip host 10.1.1.1 any
+access-list EDGE remark rule-id 1: L5 RULE: Open-VPN
+access-list EDGE advanced permit object-group vpn ifc outside any ifc inside host 10.1.1.1 rule-id 1
+access-list EDGE remark rule-id 2: L5 RULE: Admin
+access-list EDGE advanced permit object-group admin ifc outside object external-host ifc inside host 10.1.1.2 rule-id 2
+access-list EDGE remark rule-id 3: L5 RULE: Trust internal
+access-list EDGE advanced trust object-group broad ifc inside host 10.1.1.3 ifc inside host 10.1.1.4 rule-id 3
+access-group EDGE global
+""",
+            encoding="utf-8",
+        )
+        config = CiscoParser().parse(str(self.path))
+        findings = run_cisco_checks(config)
+        by_id = {finding.id: finding for finding in findings}
+        self.assertIn("cisco-trust-review", by_id)
+        self.assertIn("cisco-external-admin-review", by_id)
+        self.assertIn("cisco-vpn-rule-review", by_id)
+        self.assertIn("cisco-split-tunnel-review", by_id)
+        self.assertIn("Remote", str(by_id["cisco-split-tunnel-review"].data))
+        self.assertEqual(
+            by_id["cisco-external-admin-review"].data["rules"][0]["resolved_services"],
+            ["TCP/22"],
+        )
+        report = build_report(config, findings, "cisco.conf")
+        self.assertIsNone(report["inventory"]["vpn_tunnels"])
+        self.assertIsNone(report["administration"]["administrator_accounts"])
+        self.assertIsNone(report["remote_access"]["ipsec_vpns"])
+        self.assertEqual(report["remote_access"]["split_tunnel_policies"][0]["policy"], "Remote")
+        _, _, unmapped = export_sureformat(report, Path(self.temp.name) / "report.xml")
+        self.assertEqual(unmapped, 4)
+
+    def test_exact_allow_before_deny_is_only_a_potential_order_conflict(self) -> None:
+        self.path.write_text(
+            """\
+NGFW Version 7.4.0
+object-group service broad
+ service-object ip
+access-list EDGE remark rule-id 1: L5 RULE: Allow
+access-list EDGE advanced permit object-group broad ifc inside host 10.1.1.1 ifc outside any rule-id 1
+access-list EDGE remark rule-id 2: L5 RULE: Deny
+access-list EDGE advanced deny object-group broad ifc inside host 10.1.1.1 ifc outside any rule-id 2
+access-list EDGE remark rule-id 3: L5 RULE: Unrelated deny
+access-list EDGE advanced deny object-group broad ifc inside host 10.1.1.2 ifc outside any rule-id 3
+access-group EDGE global
+""",
+            encoding="utf-8",
+        )
+        config = CiscoParser().parse(str(self.path))
+        finding = next(f for f in run_cisco_checks(config) if f.id == "cisco-order-review")
+        self.assertEqual(len(finding.affected_objects), 2)
+        self.assertIn("Earlier Allow", str(finding.data))
+        config.rules[0].metadata["conditional"] = True
+        self.assertNotIn("cisco-order-review", [f.id for f in run_cisco_checks(config)])
+
+    def test_order_check_skips_unmodelled_qualifiers_and_explicit_acl_lines(self) -> None:
+        for earlier in (
+            "access-list EDGE advanced permit ip ifc inside host 10.1.1.1 "
+            "ifc outside any fragments rule-id 1",
+            "access-list EDGE line 20 advanced permit ip ifc inside host 10.1.1.1 "
+            "ifc outside any rule-id 1",
+            "access-list EDGE advanced permit ip ifc inside host 10.1.1.1 eq 80 "
+            "ifc outside any rule-id 1",
+        ):
+            with self.subTest(earlier=earlier):
+                self.path.write_text(
+                    "NGFW Version 7.4.0\n"
+                    + earlier
+                    + "\naccess-list EDGE advanced deny ip ifc inside host 10.1.1.1 "
+                    "ifc outside any rule-id 2\naccess-group EDGE global\n",
+                    encoding="utf-8",
+                )
+                config = CiscoParser().parse(str(self.path))
+                self.assertEqual(len(config.rules), 2)
+                self.assertNotIn("cisco-order-review", [f.id for f in run_cisco_checks(config)])
+
+    def test_ambiguous_ftd_policy_names_are_not_assigned(self) -> None:
+        self.path.write_text(
+            "NGFW Version 7.4.0\n"
+            "access-list EDGE remark rule-id 1: L5 RULE: First\n"
+            "access-list EDGE remark rule-id 1: L5 RULE: Second\n"
+            "access-list EDGE advanced trust ip any any rule-id 1\n"
+            "access-group EDGE global\n",
+            encoding="utf-8",
+        )
+        config = CiscoParser().parse(str(self.path))
+        self.assertEqual(config.rules[0].name, "EDGE")
+        self.assertTrue(any("Conflicting policy names" in item for item in config.parse_warnings))
+        finding = next(f for f in run_cisco_checks(config) if f.id == "cisco-trust-review")
+        self.assertNotIn("First", str(finding.data))
+        self.assertNotIn("Second", str(finding.data))
+
+    def test_tcp_only_service_group_does_not_become_all_ip(self) -> None:
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write("object-group service tcp-only\n service-object tcp\n")
+        config = CiscoParser().parse(str(self.path))
+        self.assertFalse(service_matches("tcp-only", config, {"all"}, set()))
+        self.assertTrue(service_matches("tcp-only", config, set(), {80}, protocols={"tcp"}))
+        self.assertFalse(service_matches("tcp-only", config, set(), {80}, protocols={"udp"}))
 
 
 class _Page:

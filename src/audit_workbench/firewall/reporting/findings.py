@@ -127,6 +127,7 @@ def build_report(
                 if vpn.kind == "ipsec"
             ],
             "ssl_vpn": config.ssl_vpn,
+            "split_tunnel_policies": config.vpn_split_tunnels,
         },
         "administration": {
             "administrator_accounts": config.admin_account_count,
@@ -181,6 +182,16 @@ def build_report(
     }
     for key in config.unavailable_inventory:
         report["inventory"][key] = None
+    if "vpn_tunnels" in config.unavailable_inventory:
+        report["remote_access"]["ipsec_vpns"] = None
+        report["remote_access"]["ssl_vpn"] = None
+    if "administrator_accounts" in config.unavailable_inventory:
+        report["administration"]["administrator_accounts"] = None
+        report["administration"]["remote_auth_accounts"] = None
+    if "central_authentication_servers" in config.unavailable_inventory:
+        report["administration"]["aaa_servers"] = None
+    if "virtual_ips" in config.unavailable_inventory:
+        report["nat"]["virtual_ips"] = None
     if assessment_ips:
         report["assessment_context"] = build_assessment_context(config, assessment_ips)
     report.update(build_narratives(report))

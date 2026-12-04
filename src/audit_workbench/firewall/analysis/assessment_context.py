@@ -15,7 +15,7 @@ AddressRange = tuple[Address, Address, str]
 _WILDCARDS = {"any", "any4", "any6", "all", "*"}
 _TESTING_TERMS = re.compile(
     r"\b(?:temp(?:orary)?|test(?:ing)?|pentest(?:ing)?|pen\s+test(?:ing)?|"
-    r"penetration\s+test(?:ing)?|security\s+assessment|vulnerability\s+assessment)\b",
+    r"penetration\s+test(?:ing)?|security\s+assessment|vulnerability\s+assessment|kali)\b",
     re.IGNORECASE,
 )
 

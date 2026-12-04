@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 from pathlib import Path
 
 from audit_workbench.firewall.models.firewall import FirewallConfig
@@ -41,6 +42,22 @@ _PORTS = {
 _PORT_OPERATORS = {"eq", "neq", "lt", "gt", "range"}
 _ADDRESS_TYPES = {"object", "object-group", "host", "interface"}
 _INTERFACE_TYPES = {"ifc", "object-group-ifc"}
+
+
+def _unconditional_acl_tail(tokens: list[str]) -> bool:
+    position = 0
+    while position < len(tokens):
+        token = tokens[position]
+        if token in {"rule-id", "event-log", "interval"} and position + 1 < len(tokens):
+            position += 2
+        elif token in {
+            "log", "disable", "default", "emergencies", "alerts", "critical", "errors",
+            "warnings", "notifications", "informational", "debugging",
+        } or token.isdecimal() or token.startswith(("hitcnt=", "0x")):
+            position += 1
+        else:
+            return False
+    return True
 
 
 def _port_number(value: str) -> int | None:
@@ -126,12 +143,16 @@ def _parse_acl(
     position += 1
     protocol = tokens[position]
     position += 1
-    if protocol.lower() in {"object", "object-group"}:
+    protocol_group = protocol.lower() in {"object", "object-group"}
+    if protocol_group:
         protocol = tokens[position]
         position += 1
 
     source_zones, position = _consume_interface(tokens, position)
     source, position = _consume_address(tokens, position)
+    source_port_restricted = (
+        position < len(tokens) and tokens[position].lower() in _PORT_OPERATORS
+    )
     _, position = _consume_port(tokens, position)
     if (
         position + 1 < len(tokens)
@@ -139,6 +160,7 @@ def _parse_acl(
         and tokens[position + 1] in config.service_groups
         and tokens[position + 1] not in config.address_groups
     ):
+        source_port_restricted = True
         position += 2
     destination_zones, position = _consume_interface(tokens, position)
     destination, position = _consume_address(tokens, position)
@@ -191,7 +213,16 @@ def _parse_acl(
         action=action,
         enabled="inactive" not in remaining,
         logging=logging,
-        metadata={"acl": acl, "rule_id": rule_id, "bindings": bindings.get(acl, [])},
+        metadata={
+            "acl": acl,
+            "rule_id": rule_id,
+            "bindings": bindings.get(acl, []),
+            "source_port_restricted": source_port_restricted,
+            "conditional": not _unconditional_acl_tail(remaining),
+            "explicit_acl_line": tokens[2].lower() == "line",
+            "protocol": protocol.lower(),
+            "protocol_group": protocol_group,
+        },
     )
 
 
@@ -205,6 +236,8 @@ class CiscoParser:
         current: tuple[list[str], list[list[str]]] | None = None
         bindings: dict[str, list[str]] = {}
         acl_lines: list[tuple[int, list[str]]] = []
+        policy_names: dict[tuple[str, str], str] = {}
+        ambiguous_names: set[tuple[str, str]] = set()
 
         for number, raw in enumerate(lines, 1):
             line = raw.strip()
@@ -222,13 +255,26 @@ class CiscoParser:
                 config.version = line.split("Version ", 1)[1].split()[0]
             elif "Cisco Firepower" in line and "Threat Defense" in line:
                 config.model = line
-            elif tokens[0] in {"interface", "object", "object-group"}:
+            elif tokens[0] in {"interface", "object", "object-group", "group-policy"}:
                 current = (tokens, [])
                 blocks.append(current)
             elif tokens[0] == "access-group" and len(tokens) >= 3:
                 bindings.setdefault(tokens[1], []).append(" ".join(tokens[2:]))
             elif tokens[0] == "access-list" and len(tokens) >= 3:
                 acl_lines.append((number, tokens))
+                remark = re.match(
+                    r"^access-list\s+(\S+)\s+(?:line\s+\d+\s+)?remark\s+"
+                    r"rule-id\s+(\d+):\s+L\d+\s+RULE:\s*(\S.*)$",
+                    line,
+                    re.IGNORECASE,
+                )
+                if remark:
+                    acl, rule_id, name = remark.groups()
+                    key = (acl, rule_id)
+                    if key in policy_names and policy_names[key] != name.strip():
+                        ambiguous_names.add(key)
+                    else:
+                        policy_names[key] = name.strip()
             elif tokens[:2] == ["logging", "host"] and len(tokens) >= 4:
                 config.logging[f"syslog-{len(config.logging) + 1}"] = {
                     "status": "configured",
@@ -259,7 +305,11 @@ class CiscoParser:
                 standard += 1
                 continue
             try:
-                config.rules.append(_parse_acl(tokens, number, bindings, config))
+                rule = _parse_acl(tokens, number, bindings, config)
+                key = (rule.metadata["acl"], rule.metadata["rule_id"])
+                if key not in ambiguous_names:
+                    rule.name = policy_names.get(key, rule.name)
+                config.rules.append(rule)
             except (ValueError, IndexError):
                 unsupported.append(number)
         if unsupported:
@@ -273,15 +323,29 @@ class CiscoParser:
                 f"Excluded {standard} standard ACL entries; these may be used "
                 "for non-firewall controls."
             )
+        if ambiguous_names:
+            config.parse_warnings.append(
+                f"Conflicting policy names were found for {len(ambiguous_names)} ACL rule IDs; "
+                "those names were not assigned."
+            )
         if not bindings:
             config.parse_warnings.append(
                 "No ACL bindings were identified; access-list applicability "
                 "could not be established."
             )
         config.parse_warnings.append(
-            "Cisco checks cover bound ACL entries only and do not evaluate policy order, routing, "
-            "dynamic objects, NAT reachability, or effective management access."
+            "Cisco access checks cover bound ACL entries. Rule-order checks identify only exact "
+            "potential overlaps; routing, dynamic objects, NAT reachability and effective "
+            "management access are not established."
         )
+        config.parse_warnings.append(
+            "Cisco VPN, administrator, authentication server and NAT inventories are incomplete; "
+            "absence of parsed entries does not establish that these settings are absent."
+        )
+        config.unavailable_inventory = {
+            "vpn_tunnels", "enabled_vpns", "disabled_vpns",
+            "administrator_accounts", "central_authentication_servers", "virtual_ips",
+        }
         if not blocks and not acl_lines:
             raise ValueError("No Cisco configuration blocks or access lists were found.")
         return config
@@ -335,6 +399,20 @@ class CiscoParser:
                 for row in body
                 if row[0] in {"network-object", "group-object"}
             ]
+        elif header[0] == "group-policy" and len(header) >= 3 and header[2] == "attributes":
+            policy = next(
+                (" ".join(row[1:]) for row in body if row[0] == "split-tunnel-policy"),
+                "",
+            )
+            acl = next(
+                (row[2] for row in body if row[:2] == ["split-tunnel-network-list", "value"]
+                 and len(row) >= 3),
+                "",
+            )
+            if acl:
+                config.vpn_split_tunnels.append(
+                    {"policy": header[1], "mode": policy, "acl": acl}
+                )
         elif (
             header[:2] in (["object-group", "service"], ["object", "service"]) and len(header) >= 3
         ):
@@ -370,7 +448,7 @@ class CiscoParser:
                                 f"Could not resolve a port expression in service definition {name}."
                             )
                     elif transport in {"tcp", "udp"} and len(row) == 2:
-                        members.append("ALL")
+                        ports.setdefault(f"{transport}-portrange", []).append("0-65535")
             if ports:
                 inline = f"{name}#ports" if members else name
                 config.service_definitions[inline] = ports

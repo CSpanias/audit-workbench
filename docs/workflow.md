@@ -47,6 +47,7 @@ Supported workflows write HTML and SureFormat XML instead of JSON. Mappings
 use the assessment and finding identifiers defined in the relevant packs or
 firewall finding definitions. Unmapped findings are reported in the terminal
 and omitted as separate XML items; review the HTML report for the full results.
+Cisco-specific review indicators are currently unmapped.
 Some guided reviews request a hostname for each assessment scope.
 
 !!! warning "Sensitive information"

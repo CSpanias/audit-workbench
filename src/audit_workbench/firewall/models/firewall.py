@@ -72,3 +72,4 @@ class FirewallConfig:
     # VPN Security
     # ---------------------------------------------------------------------------
     vpns: list[VPN] = field(default_factory=list)
+    vpn_split_tunnels: list[dict[str, str]] = field(default_factory=list)

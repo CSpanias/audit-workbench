@@ -108,7 +108,7 @@ def render_html(report: dict[str, Any]) -> str:
         f"{escape(card_value(key))}</span></div>"
         for key, label in (
             ("interfaces", "Interfaces"),
-            ("rules", "Policies"),
+            ("rules", "ACL entries" if str(device.get("vendor", "")).lower() == "cisco" else "Policies"),
             ("findings", "Findings"),
         )
     )

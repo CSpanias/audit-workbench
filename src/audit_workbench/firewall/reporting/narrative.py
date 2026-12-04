@@ -4,8 +4,10 @@ import json
 import re
 from typing import Any
 
+from audit_workbench.firewall.analysis.services import service_matches
 from audit_workbench.firewall.common.finding_definitions import load_finding_definitions
 from audit_workbench.firewall.common.text import number_as_words
+from audit_workbench.firewall.models.firewall import FirewallConfig
 
 _SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
@@ -167,17 +169,19 @@ def _evidence_table(evidence: dict[str, Any]) -> str:
                     ("name", "Rule name" if key == "rules" else "Interface"),
                     ("address", "Address"),
                     ("interface_path", "Interfaces (from → to)"),
+                    ("interface_paths", "Interfaces (from → to)"),
                     ("source_addresses", "Source addresses"),
                     ("source_address_scopes", "Resolved source scopes"),
                     ("unresolved_source_references", "Unresolved source references"),
                     ("destination_addresses", "Destination addresses"),
                     ("services", "Services"),
+                    ("resolved_services", "Resolved services"),
                     ("vip_port_mapping", "VIP port mapping"),
                     ("schedule", "Schedule"),
                     ("indicators", "Review indicators"),
                 )
                 if (
-                    has_interfaces
+                    has_interfaces and not any("interface_paths" in item for item in entries)
                     if name == "interface_path"
                     else any(name in item for item in entries)
                 )
@@ -412,7 +416,7 @@ def _commentary_observation(finding_id: str, findings: list[dict[str, Any]], ven
             for entry in evidence
             for rule in entry.get("rules", [])
             if isinstance(rule, dict)
-            for service in rule.get("services", [])
+            for service in rule.get("resolved_services", rule.get("services", []))
         )
     )
     if finding_id == "broad-allow-rule" and count:
@@ -501,6 +505,13 @@ def _legacy_service_context(findings: list[dict[str, Any]], report: dict[str, An
             if name not in services:
                 services.add(name)
                 pending.append(name)
+    definitions = report.get("access_control", {}).get("service_definitions", {})
+    config = FirewallConfig(
+        service_groups=report.get("access_control", {}).get("service_groups", {}),
+        service_definitions=definitions,
+    )
+    if any(service_matches(name, config, set(), {80}, protocols={"tcp"}) for name in services):
+        services.add("http")
     explanations = [text for names, text in _LEGACY_SERVICE_CONTEXT if names & services]
     if not explanations:
         return ""
@@ -573,8 +584,9 @@ def build_narratives(report: dict[str, Any]) -> dict[str, str]:
     elif vendor.lower() == "cisco":
         introduction = (
             f"A firewall configuration review was performed against {hostname}. "
-            "The automated checks considered bound access-control "
-            "entries for unrestricted endpoints and legacy or broadly defined services."
+            "The automated checks considered selected access-control and VPN "
+            "configuration indicators, including bound access-control entries and referenced "
+            "split-tunnel ACLs."
         )
     elif vendor.lower() == "fortinet":
         introduction = (
@@ -606,8 +618,8 @@ def build_narratives(report: dict[str, Any]) -> dict[str, str]:
                 [platform_label, platform_value],
                 ["Version", device.get("version")],
                 ["Interfaces", inventory.get("interfaces", 0)],
-                ["Policies", inventory.get("rules", 0)],
-                ["Enabled policies", inventory.get("enabled_rules", 0)],
+                ["ACL entries" if vendor.lower() == "cisco" else "Policies", inventory.get("rules", 0)],
+                ["Enabled ACL entries" if vendor.lower() == "cisco" else "Enabled policies", inventory.get("enabled_rules", 0)],
             ],
         ),
     ]
