@@ -66,8 +66,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _select(label: str, options: tuple[str, ...]) -> int:
     console.print(f"\n{label}")
+    console.print()
     for index, option in enumerate(options, start=1):
         console.print(f"  {index}. {option}")
+    console.print()
     while True:
         value = console.input("Select an option: ").strip()
         if value.isascii() and value.isdigit() and 1 <= int(value) <= len(options):

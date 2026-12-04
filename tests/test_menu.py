@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from io import StringIO
 
 import pytest
 
@@ -102,6 +103,23 @@ def test_menu_reprompts_on_invalid_choice(monkeypatch):
     _inputs(monkeypatch, ["bad", "0", "2"])
 
     assert cli._select("Choice", ("First", "Second")) == 1
+
+
+def test_menu_spaces_options_from_heading_and_prompt(monkeypatch):
+    output = StringIO()
+    console = cli.Console(file=output)
+    monkeypatch.setattr(cli, "console", console)
+
+    def select_first(prompt):
+        console.print(prompt, end="")
+        return "1"
+
+    monkeypatch.setattr(console, "input", select_first)
+
+    assert cli._select("Choice", ("First", "Second")) == 0
+    assert output.getvalue() == (
+        "\nChoice\n\n  1. First\n  2. Second\n\nSelect an option: "
+    )
 
 
 def test_menu_reports_invalid_configuration_path(monkeypatch, capsys):
