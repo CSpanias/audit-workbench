@@ -6,4 +6,6 @@ dist/
 build/
 *.egg-info/
 reports/
+audit-workbench-reports/
+.tmp/
 *.py[cod]

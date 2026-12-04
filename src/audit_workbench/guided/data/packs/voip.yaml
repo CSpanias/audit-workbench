@@ -1,0 +1,1001 @@
+id: voip
+title: VoIP Security Assessment
+version: '1.0'
+sureformat_assessment:
+  id: SC-1830
+  description: A review of the organisation's VoIP configuration was performed.
+executive_summary: >-
+  A VoIP security configuration review was performed for the {client_name} {voip_solution} platform and its
+  {device_type} component to assess the effectiveness of controls protecting telephony services, management
+  interfaces, and communications. The assessment evaluated controls relating to platform security,
+  authentication, administrative access, communications protection, monitoring, and operational resilience.
+executive_summary_findings_intro: >-
+  The assessment identified opportunities to strengthen security across {areas}.
+executive_summary_conclusion: >-
+  Addressing the identified gaps would strengthen the security posture and operational resilience of the VoIP
+  environment and provide greater assurance over business-critical telephony services.
+commentary_intro: |
+  A VoIP security configuration review was conducted for {client_name}, covering the {voip_solution}
+  platform and its {device_type} component. The assessment evaluated controls relating to platform security,
+  authentication, administrative access, communications protection, monitoring, and operational resilience.
+commentary_findings_intro: >-
+  The review identified opportunities to strengthen the overall security posture of the VoIP environment across
+  {areas}. These weaknesses may increase the risk of unauthorised access, credential compromise, interception
+  of communications, fraud, service disruption, and delayed detection of malicious activity.
+configuration_intro: >-
+  The table below summarises the key attributes of the assessed deployment and the configuration reviewed as
+  part of this assessment.
+remediation_intro: >-
+  To address the identified observations and strengthen the security posture of the VoIP environment:
+report_groups:
+  Platform Lifecycle Management:
+    executive_summary_label: platform lifecycle management
+    executive_summary_priority: upgrading the platform to a vendor-supported version
+    executive_summary_intro: A significant theme related to platform lifecycle management.
+    executive_summary_conclusion: Unsupported software reduces assurance that newly discovered security issues
+      will be remediated and may expose the platform to publicly known vulnerabilities.
+    commentary_intro: The platform lifecycle review identified a supportability concern.
+    commentary_conclusion: Maintaining vendor-supported software is important to reducing operational and
+      security risk for business-critical telephony services.
+  Authentication and Identity Security:
+    executive_summary_label: authentication and identity
+    executive_summary_priority: strengthening administrator authentication and identity controls
+    executive_summary_intro: A significant theme related to authentication and access management.
+    executive_summary_conclusion: Collectively, these weaknesses increase the likelihood of credential compromise,
+      reduce accountability, and may expose critical telephony services to unauthorised access.
+    commentary_intro: The review identified gaps in administrator authentication and identity management.
+    commentary_conclusion: Collectively, these weaknesses increase the risk of credential compromise and
+      unauthorised administrative access to the VoIP platform.
+  Administrative Interface Security:
+    executive_summary_label: administrative interface security
+    executive_summary_priority: securing administrative interfaces and privileged roles
+    executive_summary_intro: The review also identified concerns relating to administrative interface security
+      and platform hardening.
+    executive_summary_conclusion: These gaps may increase exposure of administrative credentials and configuration
+      interfaces to unauthorised access or interception by attackers with network access.
+    commentary_intro: A number of management interface controls were either absent or insufficiently configured.
+    commentary_conclusion: These weaknesses increase the attack surface of the management environment and may
+      expose administrative credentials, sessions, and platform configuration to unnecessary risk.
+  Administrative Access Control:
+    executive_summary_label: administrative access governance
+    executive_summary_priority: restricting and periodically reviewing privileged access
+    executive_summary_intro: Administrative access governance also requires attention.
+    executive_summary_conclusion: These conditions may leave unnecessary privileged access in place and increase
+      the potential impact of account compromise.
+    commentary_intro: Management access restrictions and periodic access reviews could be strengthened.
+    commentary_conclusion: Effective access governance is particularly important for systems that provide control
+      over business communications infrastructure.
+  Cryptography and Communications Security:
+    executive_summary_label: communications security
+    executive_summary_priority: enforcing encryption for administrative and VoIP communications
+    executive_summary_intro: The review identified concerns relating to cryptography and communications security.
+    executive_summary_conclusion: Sensitive call information, authentication data, and voice communications may
+      be susceptible to interception or manipulation where an attacker can access the underlying network.
+    commentary_intro: The review identified weaknesses in cryptographic controls and communications protection.
+    commentary_conclusion: Strong cryptographic controls are essential for protecting the confidentiality and
+      integrity of VoIP services, particularly where communications traverse shared or untrusted networks.
+  Threat Detection and Protection:
+    executive_summary_label: threat detection and protection
+    executive_summary_priority: improving threat detection and restricting unauthenticated calls
+    executive_summary_intro: The assessment identified concerns relating to threat detection and protection.
+    executive_summary_conclusion: These weaknesses may increase exposure to fraudulent call activity and reduce
+      the organisation's ability to detect or respond to attacks targeting telephony infrastructure.
+    commentary_intro: Threat detection and prevention capabilities could be strengthened.
+    commentary_conclusion: These gaps reduce the organisation's ability to prevent or rapidly detect attacks
+      targeting telephony infrastructure.
+  Logging and Monitoring:
+    executive_summary_label: security monitoring
+    executive_summary_priority: improving audit logging and central monitoring
+    executive_summary_intro: Finally, security monitoring requires improvement.
+    executive_summary_conclusion: These conditions may hinder the detection of malicious activity, incident
+      response, and forensic investigation.
+    commentary_intro: Security monitoring controls did not provide comprehensive visibility of platform activity.
+    commentary_conclusion: These limitations may hinder the detection of malicious activity and reduce the
+      effectiveness of incident response and forensic investigation following a security event.
+context:
+- id: client_name
+  label: What is the organisation's name?
+  report_label: Organisation
+  type: text
+  phase: setup
+  required: true
+- id: voip_solution
+  label: Which VoIP platform vendor is being reviewed?
+  report_label: VoIP Platform Vendor
+  type: choice
+  phase: setup
+  required: true
+  options:
+  - AudioCodes
+- id: device_type
+  label: Which VoIP platform component is being assessed?
+  report_label: Platform Component
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Session Border Controller (SBC)
+  - Voice Gateway
+  - Private Branch Exchange (PBX) / Call Manager
+  - Cloud Voice Platform
+  - Mixed Environment
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: deployment_type
+  label: How is the VoIP solution deployed?
+  report_label: Deployment Model
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Cloud Hosted
+  - On-Premises
+  - Hybrid
+  - Other
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: identity_provider
+  label: What is the primary identity provider / authentication source?
+  report_label: Identity Provider
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Microsoft Entra ID
+  - Active Directory
+  - LDAP
+  - RADIUS
+  - Local Accounts
+  - SAML / SSO
+  - Other
+  guidance:
+    common: Identify the authentication source used for administrator access to the VoIP platform. This
+      may differ from user authentication mechanisms used by telephony services.
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: sip_provider
+  label: Which telephony service provider (SIP trunk) is used?
+  report_label: SIP Trunk Provider
+  type: text
+  phase: context
+  required: true
+  guidance:
+    common: Record the external SIP service provider used for PSTN connectivity. Examples include BT,
+      Gamma, Vodafone, Virgin Media Business, and others.
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: platform_model
+  label: What platform model is being reviewed?
+  report_label: Platform Model
+  type: text
+  phase: context
+  required: true
+  guidance:
+    common: Record the exact platform model (e.g. Mediant VE SBC, Mediant 800 SBC, Mediant 1000 Gateway,
+      Cisco Unified Border Element, or an equivalent model).
+    audiocodes: Monitor > Summary > Device Information > Product Name
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: software_version
+  label: What software version is installed?
+  report_label: Software Version
+  type: text
+  phase: context
+  required: true
+  guidance:
+    common: >-
+      Record the currently installed software, firmware, or operating system version where available.
+      This information is used to assess platform supportability and patch status.
+    audiocodes: Monitor > Summary > Device Information > Version ID
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: management_address
+  label: What is the primary management IP address, hostname, or URL?
+  report_label: Management Interface Address
+  type: text
+  phase: context
+  required: true
+  guidance:
+    common: Record the primary management IP address, FQDN, or hostname used to administer the VoIP platform.
+      This information is used for assessment scoping, evidence collection, and reporting purposes.
+  applies_when:
+    voip_solution:
+    - AudioCodes
+questions:
+- id: unsupported-software-version
+  question: Is the AudioCodes platform running a vendor-supported software version?
+  expected_value: "The platform is running a supported and fully patched software version.\n\nPreference\
+    \ should be given to the current supported Long-TermSupport (LTS) \nrelease stream where applicable."
+  expected_answer: compliant
+  finding_title: Unsupported Software Version
+  description: The AudioCodes platform was running an unsupported or end-of-life software  version.
+  solution: Establish a lifecycle management process to ensure the AudioCodes platform remains within a
+    vendor-supported software lifecycle and is upgraded in accordance with vendor guidance.
+  theme: Platform Configuration
+  section: platform_configuration
+  commentary_group: Platform Lifecycle Management
+  remediation_id: platform_lifecycle
+  summary_commentary: The platform was operating on a software version that is no longer supported by the vendor.
+  commentary_paragraph: 1
+  commentary: The platform was operating on a software version that is no longer supported by the vendor.
+    Unsupported software may no longer receive security updates, bug fixes, or technical support, increasing
+    exposure to publicly known vulnerabilities and reducing assurance that newly discovered security issues
+    will be remediated.
+  positive: The assessed AudioCodes platform was running a vendor-supported software  version.
+  guidance:
+    common: "Review the firmware version and update status of the assessed platform. \nConfirm the platform\
+      \ is running a vendor-supported software release."
+    audiocodes: 'Monitor > Device Information > Version ID
+
+
+      Check: https://www.audiocodes.com/media/h3yfqroz/sbc-gateway-release-notes-for-long-term-support-lts-versions-740a500.pdf'
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: insecure-ldap-communication
+  question: Are LDAP communications protected using TLS?
+  expected_value: '- Use TLS = Yes
+
+    - TLS Context assigned'
+  expected_answer: compliant
+  finding_title: LDAP Communication Not Protected By TLS
+  description: LDAP communications were performed without transport encryption.
+  solution: Protect LDAP communications using TLS and assign an appropriate TLS Context to safeguard authentication
+    traffic.
+  theme: Authentication
+  section: authentication
+  commentary_group: Authentication and Identity Security
+  remediation_id: identity_and_access_management
+  summary_commentary: Directory authentication traffic was not protected using Transport Layer Security (TLS),
+    potentially exposing credentials and directory information to interception.
+  commentary_paragraph: 2
+  commentary: Directory authentication communications were not protected using Transport Layer Security (TLS).
+    This may expose authentication traffic and directory information to interception or manipulation where
+    an attacker can access the underlying network.
+  positive: LDAP communications were protected using TLS.
+  guidance:
+    common: "Review LDAP authentication configuration and determine whether \ncommunications with LDAP\
+      \ servers are protected using TLS."
+    audiocodes: Setup > IP Network > AAA Servers > LDAP Servers
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Secure%20LDAP%20Communication.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: admin-mfa-not-enforced
+  question: Is multi-factor authentication enforced for administrative access where supported?
+  expected_value: "MFA is enforced for administrative access where the deployment architecture \nprovides\
+    \ MFA capability.\n\nExamples include:\n- AudioCodes Live / IAM\n- Federated identity providers\n\
+    - SAML-based authentication\n- Entra ID integrations\n- Other MFA-capable authentication systems\n\
+    \nStandalone on-premises deployments using local AudioCodes administrative \naccounts may not support\
+    \ MFA natively and may therefore be assessed as \nNot Applicable."
+  expected_answer: compliant
+  finding_title: Administrator Multi-Factor Authentication Not Enforced
+  description: Multi-factor authentication was not enforced for administrative accounts.
+  solution: Require multi-factor authentication for all administrative and privileged accounts where supported.
+  theme: Authentication
+  section: authentication
+  commentary_group: Authentication and Identity Security
+  remediation_id: identity_and_access_management
+  summary_commentary: Administrative accounts were not protected by multi-factor authentication, increasing
+    the risk that compromised credentials could be used to alter platform settings or disrupt telephony services.
+  commentary_paragraph: 1
+  commentary: Administrative accounts were not protected by multi-factor authentication. As these accounts
+    provide highly privileged access, a compromised password could enable unauthorised configuration changes,
+    interception of communications, or disruption of telephony services.
+  positive: Multi-factor authentication was enforced for administrative access.
+  guidance:
+    common: "Determine whether administrative authentication is performed using \nlocal AudioCodes accounts\
+      \ or through an external identity provider.\n\nIf administrative access relies solely on local AudioCodes\
+      \ accounts, \nMFA may not be supported and the control may be assessed as \nNot Applicable."
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: weak-password-policy
+  question: Are strong password controls enforced for local administrative accounts?
+  expected_value: '- Password complexity: Enable (1)
+
+    - Minimum password length: 8+ (default)
+
+    - Password history: Enable (1)
+
+    - Check weak passwords: Checked (also check the password list used)'
+  expected_answer: compliant
+  finding_title: Weak Password Policy Configured
+  description: Weak password controls were configured for administrative accounts.
+  solution: Enforce strong password requirements, prevent password reuse, and apply controls that identify
+    or restrict weak passwords.
+  theme: Authentication
+  section: authentication
+  commentary_group: Authentication and Identity Security
+  remediation_id: identity_and_access_management
+  summary_commentary: Password requirements were weak, increasing exposure to password guessing, credential
+    reuse, and brute-force attacks.
+  commentary_paragraph: 1
+  commentary: Password policy controls did not align with contemporary security expectations. Weak or reused
+    passwords increase the likelihood of credential compromise through guessing and automated attacks.
+  positive: Strong password controls were enforced for administrative accounts.
+  guidance:
+    common: "Review password policy settings and confirm strong password requirements \nare enforced for\
+      \ administrative accounts."
+    audiocodes: 'Setup > Administration > Web & CLI > Local Users / Web Settings
+
+
+      Review password complexity, history, age, and weak password detection.'
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: authentication-bruteforce-protection-not-configured
+  question: Are protections implemented against repeated failed authentication attempts?
+  expected_value: "- Deny Authentication Timer (IP-based) and Deny Access On Fail Count are \n  configured\
+    \ (Not 0)\n- Block Duration (account-based) is configured"
+  expected_answer: compliant
+  finding_title: Authentication Brute-Force Protection Not Configured
+  description: Protections against repeated authentication failures were not configured.
+  solution: Introduce authentication protection mechanisms such as account lockout, authentication throttling,
+    back-off timers, or temporary source restrictions following repeated failed login attempts.
+  theme: Authentication
+  section: authentication
+  commentary_group: Authentication and Identity Security
+  remediation_id: identity_and_access_management
+  summary_commentary: Brute-force protections were not configured, allowing repeated authentication attempts
+    without sufficient throttling or lockout.
+  commentary_paragraph: 1
+  commentary: Brute-force protection mechanisms were not configured. Repeated authentication attempts may
+    therefore continue without effective throttling or temporary lockout, increasing the risk of password
+    guessing against administrative accounts.
+  positive: Protections were implemented against repeated failed authentication  attempts.
+  guidance:
+    common: Review authentication protection settings and confirm accounts are temporarily restricted
+      following repeated failed login attempts.
+    audiocodes: 'Setup > Administration > Web & CLI > Local Users > Block Duration
+
+      Setup > Administration > Web & CLI > Web Settings > Security > Deny Authentication Timer / Deny
+      Access On Fail Count'
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: shared-accounts-permitted
+  question: Are individual administrator accounts required?
+  expected_value: "Review configured user accounts and confirm access is assigned to named \nindividuals\
+    \ rather than shared accounts."
+  expected_answer: compliant
+  finding_title: Shared Accounts Permitted
+  description: Shared administrative accounts were permitted.
+  solution: Replace shared accounts with individually assigned administrator accounts to improve accountability
+    and auditability.
+  theme: Authentication
+  section: authentication
+  commentary_group: Authentication and Identity Security
+  remediation_id: identity_and_access_management
+  summary_commentary: Shared administrator accounts were permitted, reducing accountability for privileged actions.
+  commentary_paragraph: 1
+  commentary: Shared administrator accounts were permitted, making it more difficult to attribute privileged
+    actions to individual users. This reduces accountability and complicates change tracking and incident
+    investigations.
+  positive: Administrative access was performed using uniquely assigned accounts.
+  guidance:
+    common: Review administrative accounts and confirm that access is assigned to named individuals rather
+      than shared or generic accounts.
+    audiocodes: Setup > Administration tab > Web & CLI folder > Local Users
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: default-accounts-insecured
+  question: Are default accounts secured?
+  expected_value: "Review local accounts and confirm default accounts (Admin:Admin, User:User) \nare secured,\
+    \ disabled, or removed."
+  expected_answer: compliant
+  finding_title: Default Accounts Not Secured
+  description: One or more default accounts remained enabled or were configured with  default credentials.
+  solution: Remove or disable default accounts where they are not required. Where retention is necessary,
+    replace default credentials with strong unique passwords and restrict and monitor access appropriately.
+  theme: Authentication
+  section: authentication
+  commentary_group: Authentication and Identity Security
+  remediation_id: identity_and_access_management
+  summary_commentary: Default accounts were not appropriately secured, creating a potential route for unauthorised
+    access using widely known account details.
+  commentary_paragraph: 1
+  commentary: Default accounts were not appropriately secured. Because default account names and configurations
+    are widely known, they are often targeted during unauthorised access attempts and may increase the likelihood
+    of credential-based compromise.
+  positive: Default accounts were either removed, disabled, or secured with non-default  credentials.
+  guidance:
+    common: "Review locally configured accounts and determine whether any \nvendor-supplied default accounts\
+      \ remain enabled with default credentials."
+    audiocodes: Setup > Administration > Web & CLI > Local Users
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Change%20Default%20Management.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: http-management-enabled
+  question: Is administrative web access restricted to HTTPS only?
+  expected_value: HTTPS Only
+  expected_answer: compliant
+  finding_title: Administrative Interface Accessible Over HTTP
+  description: Administrative access to the platform was available over unencrypted HTTP.
+  solution: Restrict administrative access to HTTPS and remove HTTP-based management access.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: administrative_interface_security
+  summary_commentary: Administrative services were accessible using insecure management protocols, potentially
+    exposing credentials and sessions to interception.
+  commentary_paragraph: 1
+  commentary: Administrative web access remained available over HTTP, which does not protect confidentiality
+    or integrity. Administrator credentials and session data may therefore be intercepted by an attacker
+    with access to the network path.
+  positive: Administrative access was restricted to HTTPS.
+  guidance:
+    common: "Review the configured Web Interfaces and confirm:\n\n  - HTTP access is disabled\n  - HTTPS\
+      \ Only is enabled\n  - A TLS Context is assigned to the management interface\n\n  Where HTTPS is\
+      \ used, confirm the assigned TLS Context enforces \n  supported TLS versions and cryptographic settings."
+    audiocodes: Setup > Administration tab > Web & CLI folder > Web Interfaces
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Secure%20HTTP%20Access%20using%20HTTPS.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: insecure-cli-access-enabled
+  question: Is administrative CLI access restricted to secure protocols?
+  expected_value: SSH enabled, Telnet disabled
+  expected_answer: compliant
+  finding_title: Insecure Administrative CLI Access Enabled
+  description: An insecure management protocol was enabled for CLI administration.
+  solution: Disable Telnet and limit SSH access to authorised administrators and approved management networks.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: administrative_interface_security
+  summary_commentary: Insecure administrative CLI protocols were enabled, increasing the risk of credential
+    exposure and unauthorised management access.
+  commentary_paragraph: 1
+  commentary: Telnet was enabled for administrative CLI access. Because Telnet does not protect confidentiality
+    or integrity, credentials and management traffic may be exposed to attackers with network access.
+  positive: Administrative CLI access was restricted to secure protocols.
+  guidance:
+    common: Review SSH configuration and access controls. Confirm SSH access is limited to authorised
+      administrators and, where possible, restricted to approved networks or management workstations.
+    audiocodes: "Setup menu > Administration tab > Web & CLI folder > Telnet / SSH \nInterfaces"
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Secure%20Telnet%20Sessions.htm
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Secure%20CLI%20Sessions%20by%20SSH.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: excessive-administrative-privileges
+  question: Are administrative accounts assigned to appropriate built-in roles?
+  expected_value: "Review User Levels:\n\n- Monitor\n- Administrator\n- Security Administrator\n\nConfirm\
+    \ role separation is used where appropriate and users are not \nunnecessarily assigned Security Administrator\
+    \ privileges."
+  expected_answer: compliant
+  finding_title: Administrative Accounts Not Assigned Appropriate Roles
+  description: Administrative accounts were assigned excessive privilege levels or role  separation was
+    not effectively utilised.
+  solution: Review management user accounts and apply the principle of least privilege. Use the built-in
+    Monitor, Administrator, and Security Administrator roles to separate administrative responsibilities
+    where appropriate.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: privileged_access_governance
+  summary_commentary: Administrative permissions were not consistently aligned with least-privilege requirements,
+    potentially increasing the impact of compromise or misuse.
+  commentary_paragraph: 3
+  commentary: Administrative permissions were not consistently aligned with users' responsibilities. Excessive
+    privileges may increase the impact of credential compromise, accidental misconfiguration, or misuse
+    of privileged functionality.
+  positive: Administrative accounts were assigned appropriate built-in roles.
+  guidance:
+    common: "Review configured management accounts and assigned user levels. Confirm \nbuilt-in role separation\
+      \ is used and that users are not unnecessarily \nassigned highly privileged roles."
+    audiocodes: Setup > Administration tab > Web & CLI folder > Local Users
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: excessive-session-timeout
+  question: Is the administrative session timeout configured appropriately?
+  expected_value: 15 (default) or less
+  expected_answer: compliant
+  finding_title: Administrative Session Timeout Not Appropriately Configured
+  description: Administrative sessions remained active for longer than required.
+  solution: Define an appropriate inactivity timeout so unused administrative sessions are automatically
+    terminated.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: administrative_interface_security
+  summary_commentary: Administrative sessions remained active longer than necessary, increasing the risk
+    of unauthorised use of unattended sessions.
+  commentary_paragraph: 2
+  commentary: Administrative sessions remained active longer than required. Excessive timeouts increase
+    the likelihood that an unattended or abandoned session could be used by an unauthorised person.
+  positive: Administrative sessions were terminated following an appropriate period of  inactivity.
+  guidance:
+    common: "Review the web management session settings and confirm inactive \nadministrative sessions\
+      \ are automatically terminated after an appropriate \nperiod of inactivity."
+    audiocodes: "Setup > Administration tab > Web & CLI folder > Local Users > Web Session \nTimeout"
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: web-hostname-not-enforced
+  question: Is the web management interface configured to enforce access through a hostname?
+  expected_value: '- Web Server Name: not empty
+
+    - Enforce Web Host Name: Enable'
+  expected_answer: compliant
+  finding_title: Web Management Hostname Enforcement Not Configured
+  description: The web management interface was accessible directly through its IP address  and hostname
+    enforcement was not configured.
+  solution: Assign a dedicated fully qualified domain name (FQDN) to the administrative web interface and
+    enforce hostname validation where operationally feasible. Ensure administrators access the platform
+    using the approved hostname.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: administrative_interface_security
+  summary_commentary: The management interface did not enforce access through an approved hostname, potentially
+    weakening protections against Host header attacks and DNS rebinding.
+  commentary_paragraph: 2
+  commentary: The management interface did not enforce access through an approved hostname. Direct IP-based
+    access may bypass hostname protections and increase exposure to Host header and DNS rebinding attacks.
+  positive: The web management interface was configured with an approved hostname and  hostname enforcement
+    was enabled.
+  guidance:
+    common: 'Review web management settings and determine whether a hostname
+
+      has been configured for the management interface and whether
+
+      hostname enforcement is enabled.'
+    audiocodes: "Setup > Administration > Web & CLI > Web Settings > Web Server Name / \nEnforce Web Host\
+      \ Name"
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/hostname-for-web-interface.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: csrf-protection-not-enabled
+  question: Is CSRF protection enabled for the web management interface?
+  expected_value: '- CSRFProtection: Enable (1) (default)'
+  expected_answer: compliant
+  finding_title: Administrative Interface CSRF Protection Not Enabled
+  description: Cross-Site Request Forgery (CSRF) protection was not enabled for the administrative web
+    interface.
+  solution: Apply CSRF protections to the web management interface and validate administrative actions using
+    anti-forgery tokens or equivalent request-verification mechanisms.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: administrative_interface_security
+  summary_commentary: Cross-Site Request Forgery (CSRF) protections were not enabled, potentially allowing
+    unauthorised actions through an administrator's authenticated session.
+  commentary_paragraph: 2
+  commentary: Cross-Site Request Forgery (CSRF) protection was not enabled for the management interface.
+    Without request validation, an authenticated administrator could be tricked into submitting unintended
+    actions through an active session.
+  positive: CSRF protection was enabled and administrative actions were protected  against forged web
+    requests.
+  guidance:
+    common: 'Review web management security settings and determine whether
+
+      Cross-Site Request Forgery (CSRF) protection is enabled.
+
+
+      Confirm the management interface validates user actions using
+
+      anti-forgery tokens or equivalent request validation mechanisms.'
+    audiocodes: System > Web > CSRFprotection
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: ssh-key-authentication-not-used
+  question: Is SSH configured to use key-based authentication where operationally feasible?
+  expected_value: SSH public keys are configured and SSHRequirePublicKey is enabled
+  expected_answer: compliant
+  finding_title: SSH Key-Based Authentication Not Used
+  description: SSH administration relied solely on password-based authentication.
+  solution: Adopt SSH key-based authentication for administrative access where operational requirements
+    permit.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: administrative_interface_security
+  summary_commentary: SSH administration relied on password-based authentication, which may be more susceptible
+    to credential attacks than key-based authentication.
+  commentary_paragraph: 2
+  commentary: SSH administration relied on password-based authentication. Key-based authentication can provide
+    stronger assurance of administrator identity and reduce the risk of password-based credential compromise.
+  positive: SSH administration used key-based authentication.
+  guidance:
+    common: "Review SSH authentication settings and determine whether SSH access \nrelies on public/private\
+      \ key pairs rather than passwords where \noperationally feasible."
+    audiocodes: Setup > Administration tab > Web & CLI folder > Local Users
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: insecure-snmp-configuration
+  question: Are SNMP services configured securely?
+  expected_value: '- SNMPv3 preferred
+
+    - Default community strings (READ-ONLY -> public, READ-WRITE -> private)
+
+    are changed'
+  expected_answer: compliant
+  finding_title: Insecure SNMP Configuration
+  description: SNMP services were configured using insecure protocols, weak community  strings, or unrestricted
+    access controls.
+  solution: Migrate to SNMPv3 wherever possible and use authentication and privacy protection. Remove default
+    community strings and limit access to approved management systems through Trusted Manager controls.
+  theme: Administrative Security
+  section: administrative_security
+  commentary_group: Administrative Interface Security
+  remediation_id: administrative_interface_security
+  summary_commentary: SNMP settings did not provide adequate authentication, privacy, or access restrictions,
+    potentially exposing management information.
+  commentary_paragraph: 2
+  commentary: SNMP services did not consistently use secure authentication, privacy, and access controls.
+    Earlier SNMP versions rely on community strings that may be intercepted or guessed, particularly when
+    default values are retained.
+  positive: SNMP services were configured using secure authentication and access  controls.
+  guidance:
+    common: 'Review SNMP configuration and determine whether secure management
+
+      protocols are used.
+
+
+      Confirm:
+
+      - SNMPv3 is used where possible
+
+      - Default community strings are not present
+
+      - Trusted managers are configured
+
+      - Authentication and privacy settings are enabled'
+    audiocodes: Setup > Administration > SNMP > SNMP V3 Users / SNMP Community Settings
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Secure%20SNMP%20Interface%20Access.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: insufficient-management-access-restrictions
+  question: Is management access restricted to approved systems or networks?
+  expected_value: "Evidence exists that management services are restricted to approved\nmanagement networks,\
+    \ hosts, or interfaces. Examples include:\n\n  - Dedicated management VLANs\n  - OAMP interfaces\n\
+    \  - Firewall restrictions\n  - Trusted host restrictions\n  - Jump hosts\n  - Administrative workstations\n\
+    \  - Network segmentation\n  - Management Access Lists\n\nWhere no technical restriction exists, management\
+    \ services should not be \ndirectly accessible from untrusted networks."
+  expected_answer: compliant
+  finding_title: Management Access Not Adequately Restricted
+  description: Administrative management services were accessible from unnecessary systems  or networks.
+  solution: Restrict management services to approved administrative workstations, jump  hosts, or management
+    networks.
+  theme: Access Control
+  section: access_control
+  commentary_group: Administrative Access Control
+  remediation_id: privileged_access_governance
+  summary_commentary: Management access restrictions could be strengthened to reduce exposure of administrative
+    services to unauthorised networks and systems.
+  commentary_paragraph: 1
+  commentary: Management services were accessible from systems or networks beyond those required for administration.
+    Restricting access to approved workstations, jump hosts, or management networks reduces the attack surface
+    and limits unauthorised access attempts.
+  positive: Management access was restricted to approved systems and networks.
+  guidance:
+    common: "Review management interface configuration and determine whether access is \nrestricted to\
+      \ approved management networks, hosts, or administrative \nsystems. Evidence may include:\n\n- OAMP\
+      \ interface separation\n- Firewall restrictions\n- Trusted host configuration\n- Dedicated management\
+      \ VLANs\n- Jump hosts"
+    audiocodes: 'Setup > Administration tab > Web & CLI folder > Web Interfaces
+
+
+      Setup > Administration > Web & CLI > Management Access List'
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Define%20Web%20Telnet%20and%20SSH.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: administrative-access-not-reviewed
+  question: Are inactive administrative accounts identified and managed?
+  expected_value: "Where multiple administrative accounts exist, inactive privileged accounts \nare identified\
+    \ and managed.\n\n  - User Inactivity Timeout:  90 or less\n  - No inactive privileged accounts are\
+    \ identified"
+  expected_answer: compliant
+  finding_title: Administrative Access Not Periodically Reviewed
+  description: Dormant, inactive, or unnecessary administrative accounts were not adequately identified
+    or managed.
+  solution: Establish a periodic access-review process and remove or otherwise manage dormant, inactive,
+    and unnecessary privileged accounts.
+  theme: Access Control
+  section: access_control
+  commentary_group: Administrative Access Control
+  remediation_id: privileged_access_governance
+  summary_commentary: Administrative access was not reviewed periodically, increasing the possibility that
+    unnecessary or dormant privileged accounts remain active.
+  commentary_paragraph: 2
+  commentary: Administrative access was not reviewed regularly to confirm ongoing business need. Dormant
+    or unnecessary privileged accounts may provide an avoidable attack path and increase the risk of unauthorised
+    access.
+  positive: Inactive administrative accounts were identifiable and no unnecessary,  dormant, or unexplained
+    privileged accounts were observed.
+  guidance:
+    common: "Review administrative accounts for signs of inactivity. Determine whether \nunused privileged\
+      \ accounts are identified and managed appropriately."
+    audiocodes: 'Setup > Administration > Web & CLI > Local Users > Status
+
+
+      Setup > Administration > Web & CLI > Web Settings'
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: weak-tls-configuration
+  question: Are only supported TLS versions permitted for administrative and VoIP communications?
+  expected_value: Only TLS 1.2 and/or TLS 1.3 are permitted
+  expected_answer: compliant
+  finding_title: Weak TLS Configuration
+  description: Older TLS versions were permitted for management or VoIP communications.
+  solution: Standardise on TLS 1.2 and TLS 1.3 for management and VoIP communications and remove support
+    for older protocol versions.
+  theme: Cryptography
+  section: cryptography
+  commentary_group: Cryptography and Communications Security
+  remediation_id: cryptography_and_communications
+  summary_commentary: Older TLS versions were permitted, increasing exposure to downgrade and cryptographic
+    attacks against management interfaces and VoIP communications.
+  commentary_paragraph: 1
+  commentary: The platform permitted older TLS versions for management or VoIP communications. Deprecated
+    protocols contain known weaknesses and may expose connections to downgrade and cryptographic attacks.
+  positive: VoIP communications were restricted to supported TLS versions.
+  guidance:
+    common: "TLSv1.2, TLSv1.3, or TLSv1.2 and TLSv1.3 enabled. TLS 1.0 and TLS 1.1 \ndisabled."
+    audiocodes: Setup > IP Network tab > Security folder > TLS Contexts > TLS Version
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Use%20TLS%20Version%201%202%20or%201%203.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: weak-cryptography
+  question: Are only supported cryptographic algorithms and cipher suites permitted?
+  expected_value: '- Cipher Server and Cipher Client: DEFAULT is accepted
+
+    - Key Exchange Groups: X25519:P-256:P-384:X448 (default)
+
+    - DH Key Size: 2048 bits or greater'
+  expected_answer: compliant
+  finding_title: Weak Cryptographic Algorithms Permitted
+  description: Weak or deprecated cryptographic algorithms, key exchange settings, or  cryptographic parameters
+    remained enabled.
+  solution: Align cryptographic settings with current vendor guidance and industry best practice by removing
+    deprecated cipher suites, weak algorithms, and insufficient key-exchange parameters.
+  theme: Cryptography
+  section: cryptography
+  commentary_group: Cryptography and Communications Security
+  remediation_id: cryptography_and_communications
+  summary_commentary: Weak or deprecated cryptographic algorithms and key-exchange settings reduced assurance
+    in the confidentiality and integrity of administrative and VoIP communications.
+  commentary_paragraph: 1
+  commentary: The platform permitted weak or deprecated cryptographic algorithms, cipher suites, or key-exchange
+    parameters. These settings may reduce the confidentiality and integrity of communications and increase
+    the risk of interception, downgrade attacks, or cryptographic compromise.
+  positive: Strong, modern cryptographic algorithms and key exchange parameters were  enforced.
+  guidance:
+    common: 'Review cryptographic configuration including cipher suites, encryption
+
+      algorithms, key exchange groups, and Diffie-Hellman parameters.
+
+      Confirm deprecated, weak, or unnecessary cryptographic algorithms
+
+      are disabled.'
+    audiocodes: "Setup > IP Network tab > Security folder > TLS Contexts > \nCipher Server / Cipher Client\
+      \ / Key Exchange Groups / DH Key Size"
+  applies_when:
+    voip_solution:
+    - AudioCodes
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+- id: signalling-and-media-encryption-not-enforced
+  question: Are SIP signalling (SIPS) and voice communications (SRTP) encrypted where supported?
+  expected_value: "TLS and SRTP are enabled where supported by connected systems and service \nproviders.\n\
+    \  - Media Security: Enable (SRTP)\n  - SIPS: Enable (SIPS)\n\nWhere encryption is not supported,\
+    \ the limitation should be documented."
+  expected_answer: compliant
+  finding_title: VoIP Signalling and Media Encryption Not Enforced
+  description: SIP signalling and/or RTP media traffic were transmitted without encryption  despite support
+    for SIPS and SRTP being available.
+  solution: Protect SIP signalling with SIPS (SIP over TLS) and voice traffic with Secure RTP (SRTP) wherever
+    supported by connected platforms, gateways, PBXs, and service providers.
+  theme: Cryptography
+  section: cryptography
+  commentary_group: Cryptography and Communications Security
+  remediation_id: cryptography_and_communications
+  summary_commentary: SIP signalling and media traffic were not encrypted where supported, potentially exposing
+    call metadata, authentication details, and voice communications to interception or manipulation.
+  commentary_paragraph: 1
+  commentary: Encryption was not enforced for VoIP signalling and media traffic where supported. SIP signalling
+    contains call setup, routing, and authentication information, while RTP carries the voice conversation.
+    Without SIPS and SRTP, this information and audio may be intercepted or manipulated by an attacker with
+    access to the network path.
+  positive: SIP signalling was protected using SIPS and voice media was protected using  SRTP where supported
+    by connected systems.
+  guidance:
+    common: "Review SIP trunk, gateway, and VoIP security configuration to determine \nwhether SIP signalling\
+      \ is protected using TLS and whether voice \ncommunications are protected using SRTP where supported\
+      \ by connected \nsystems and service providers."
+    audiocodes: 'Setup > Signaling & Media > Media > Media Security (SRTP)
+
+
+      Setup > Signaling & Media > SIP Definitions > Transport Settings (SIPS)'
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Secure%20SIP%20using%20TLS%20SIPS.htm
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Secure%20Media%20RTP%20Traffic%20using.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: ids-not-configured
+  question: Are intrusion detection controls configured to detect and respond to malicious SIP activity?
+  expected_value: "For IDS:\n  - Intrusion Detection System (IDS): Enable\n  - One or more IDS Policies\
+    \ are configured and applied.\n\nFor Malicious Signatures:\n- Malicious signatures configured\n- Malicious\
+    \ Signature Database: Enable\n- Message Policy: Policy applied per SIP interface"
+  expected_answer: compliant
+  finding_title: Intrusion Detection Controls Not Configured
+  description: Intrusion detection controls were not configured to detect or respond to  malicious SIP
+    activity.
+  solution: Deploy intrusion-detection capabilities and define policies to identify authentication attacks,
+    malformed SIP messages, connection abuse, dialog-establishment failures, and other suspicious activity.
+    Apply alerting and enforcement thresholds appropriate to the deployment.
+  theme: Threat Protection
+  section: threat_protection
+  commentary_group: Threat Detection and Protection
+  remediation_id: logging_and_monitoring
+  summary_commentary: Intrusion-detection capabilities were not configured to identify malicious SIP activity,
+    authentication attacks, or other threats to service availability.
+  commentary_paragraph: 1
+  commentary: Intrusion-detection controls were not configured to identify malicious SIP activity. VoIP
+    platforms are commonly targeted by authentication attacks, SIP scanning, malformed messages, denial-of-service
+    attempts, and toll fraud; detection can support timely response before platform availability or security
+    is affected.
+  positive: Intrusion detection controls were configured to detect and respond to  malicious SIP activity.
+  guidance:
+    common: "Review intrusion detection settings and confirm the platform is \nconfigured to detect, alert\
+      \ on, and where appropriate block malicious \nSIP activity."
+    audiocodes: "Setup > Signaling & Media > Intrusion Detection > IDS General Settings / \nIDS Policies\n\
+      \nSetup > Signaling & Media > SBC > Malicious Signature\nSetup > Signaling & Media > Message Manipulation\
+      \ > Message Policies\nSetup > Signaling & Media > Core Entities > SIP Interfaces"
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Implement%20Dynamic%20Blacklisting.htm
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Define%20Malicious%20Signatures.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: security-relevant-events-not-logged
+  question: Are security-relevant events, administrative actions, and configuration changes logged and
+    retained?
+  expected_value: "Review Activity Types To Report:\n  - Device Software Upgrade\n  - Non-Authorized Access\n\
+    \  - Sensitive Parameters Value Change\n  - Login and Logout\n  - CLI Activity\n  - Action Executed\n\
+    \nFor CDRs:\n  - CDR Syslog Server IP Address: Configured\n  - CDR Report Level: Start & End & Connect\
+    \ Call\n  - Media CDR Report Level: End Media\n  - CDR Syslog Sequence Number: Enable\n\nNote: For\
+    \ CDRs, the Syslog functionality must be enabled."
+  expected_answer: compliant
+  finding_title: Security-Relevant Events Not Logged
+  description: Administrative activity was not adequately logged or retained.
+  solution: Record security-relevant administrative activity and retain audit logs in accordance with organisational
+    monitoring and retention requirements.
+  theme: Monitoring and Detection
+  section: monitoring
+  commentary_group: Logging and Monitoring
+  remediation_id: logging_and_monitoring
+  summary_commentary: Security-relevant events and administrative activity were not comprehensively logged,
+    limiting visibility and accountability.
+  commentary_paragraph: 1
+  commentary: Security-relevant events, including authentication activity, administrative actions, configuration
+    changes, and software updates, were not comprehensively logged and retained. This limits accountability,
+    security monitoring, incident response, and forensic investigation.
+  positive: Security-relevant events, administrative activity, and configuration  changes were logged
+    and retained appropriately.
+  guidance:
+    common: "Review audit logging configuration and confirm that administrative \nactions, configuration\
+      \ changes, and privileged account activity are \nrecorded and retained for investigation and accountability\
+      \ purposes."
+    audiocodes: "Troubleshoot > Logging > Logging Settings\n\nTroubleshoot > Call Detail Record > Call\
+      \ Detail Record > Call Detail \nRecord Settings"
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Enable%20Logging%20of%20Management.htm
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Enable%20Call%20Detail%20Records.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: logs-not-centrally-exported
+  question: Are logs exported to a centralised and access-controlled location?
+  expected_value: "- Enable Syslog: Enable\n  - Log Security Level: ?\n  - Syslog TLS Context: Configured"
+  expected_answer: compliant
+  finding_title: Security Logs Not Exported to Central Monitoring Platform
+  description: Logs were stored locally only or were not adequately protected from  modification.
+  solution: Forward audit and security logs to a centralised monitoring platform and restrict access to authorised
+    personnel.
+  theme: Monitoring and Detection
+  section: monitoring
+  commentary_group: Logging and Monitoring
+  remediation_id: logging_and_monitoring
+  summary_commentary: Logs were not exported to a central monitoring platform, limiting correlation, retention,
+    and investigation of security incidents.
+  commentary_paragraph: 2
+  commentary: Logs were not exported to a central monitoring platform for correlation, long-term retention,
+    and investigation. Security-relevant events may be lost or remain unavailable to responders when they
+    are retained only on the local device.
+  positive: Logs were exported to a centralised and access-controlled repository.
+  guidance:
+    common: "Determine whether logs are forwarded to an external logging platform and \nwhether they are\
+      \ retained outside the local device. Evidence may include:\n\n- Syslog server configuration\n- SIEM\
+      \ integration\n- Remote log collectors\n- Central monitoring platforms"
+    audiocodes: Troubleshoot > Logging > Logging Settings
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Enable%20Syslog.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes
+- id: unregistered-users-permitted
+  question: Are calls restricted to registered users where applicable?
+  expected_value: "For the relevant SIP interface or SDR:\n  - Enable Un-Authenticated Registrations:\
+    \ Disable"
+  expected_answer: compliant
+  finding_title: Calls From Unregistered Users Permitted
+  description: Calls from unregistered users were permitted.
+  solution: Restrict call placement to authenticated and registered users wherever operationally appropriate.
+  theme: VoIP Security
+  section: voip_security
+  commentary_group: Threat Detection and Protection
+  remediation_id: threat_protection
+  summary_commentary: Calls from unauthenticated or unregistered users were permitted, increasing exposure
+    to fraud, unauthorised service use, and SIP impersonation.
+  commentary_paragraph: 2
+  commentary: The platform permitted calls from unauthenticated or unregistered users. This increases exposure
+    to fraudulent call activity, unauthorised service use, and SIP impersonation attacks.
+  positive: Calls were restricted to registered users where applicable.
+  guidance:
+    audiocodes: Setup > Signaling & Media > Core Identities > SIP Interfaces / SRDs
+  references:
+  - https://www.ncsc.gov.uk/guidance/private-branch-exchange-best-practice
+  - https://techdocs.audiocodes.com/session-border-controller-sbc/security/version-740/Content/Security/Block%20Registration%20from%20Un.htm
+  applies_when:
+    voip_solution:
+    - AudioCodes

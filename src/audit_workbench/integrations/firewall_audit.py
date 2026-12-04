@@ -3,6 +3,11 @@
 from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
+
+from audit_workbench.firewall.analysis.cisco_checks import run_cisco_checks
+from audit_workbench.firewall.analysis.fortigate_checks import run_fortigate_checks
+from audit_workbench.firewall.common.vendor_detection import VendorDetector
+from audit_workbench.firewall.parsers.factory import ParserFactory
 from audit_workbench.adapters import AdapterResult
 from audit_workbench.models import (
     AssessmentPack,
@@ -25,17 +30,6 @@ class FirewallAuditAdapter:
         pack: AssessmentPack,
         context: Mapping[str, ContextValue],
     ) -> AdapterResult:
-        try:
-            from analysis.cisco_checks import run_cisco_checks
-            from analysis.fortigate_checks import run_fortigate_checks
-            from common.vendor_detection import VendorDetector
-            from parsers.factory import ParserFactory
-        except ModuleNotFoundError as error:
-            raise ValueError(
-                'Firewall parser dependencies are missing. Install with '
-                '`python -m pip install "audit-workbench[firewall]"`.'
-            ) from error
-
         vendor = VendorDetector.detect(str(source))
         parser = ParserFactory.get_parser(vendor)
         config = parser.parse(str(source))

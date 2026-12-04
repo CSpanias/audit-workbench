@@ -1,7 +1,13 @@
 # Architecture
 
-Audit Workbench separates assessment content from evidence collection and
-reporting:
+The interactive menu brings the migrated Audit Companion and Firewall-Audit
+workflows together. MDM, Microsoft Always On VPN, BeyondTrust PRA and VoIP
+retain their original guided questions and reports. Firewall configuration
+reviews retain the original parser checks and reports. The evidence source
+selected for a migrated guided review is recorded in its context.
+
+The Workbench-native Barracuda and firewall packs use a separate evidence
+model, which separates assessment content from collection and reporting:
 
 1. **Assessment packs** define controls, expected outcomes, context, and
    evidence guidance.
@@ -37,16 +43,15 @@ should return evidence with concise source references such as a configuration
 section or line number. They should not place entire customer configuration
 files in report evidence.
 
-The optional firewall-audit integration is installed with the `firewall`
-extra. It maps supported parser findings to firewall controls as `unknown`
+The bundled firewall adapter maps supported parser findings to firewall controls as `unknown`
 observations that require review. The underlying parser limitations remain in
 force; absence of a parser finding is recorded as `not_assessed`, not
 compliance.
 
-This is the initial migration foundation. Existing MDM, Microsoft Always On
-VPN, BeyondTrust PRA, and VoIP assessment content still needs to be migrated
-without losing its platform scoping, remediation guidance, and curated report
-narrative.
+The interactive firewall configuration route uses Firewall-Audit's original
+reporting rather than the adapter. The migrated workflows are not yet
+normalized into the Workbench-native evidence model, and the CLI cannot merge
+separate review runs.
 
 ## Review modes
 

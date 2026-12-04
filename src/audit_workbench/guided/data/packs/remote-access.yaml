@@ -1,0 +1,1172 @@
+id: remote-access
+title: Remote Access Security Assessment
+version: '1.0'
+sureformat_assessment:
+  id: SC-9941
+  description: >-
+    A review of the organisation's remote access configuration was performed.
+executive_summary: >-
+  A remote access security configuration review was conducted for {client_name}, covering the
+  {remote_access_solution} deployment, to assess the effectiveness of controls protecting remote connectivity
+  to internal systems, services, and organisational data. The review evaluated platform configuration,
+  authentication and identity, cryptographic protection, access governance, device trust, monitoring, and
+  administrative oversight.
+executive_summary_conclusion: >-
+  Priority should be given to {priorities}. Addressing these areas would strengthen the security and resilience
+  of the remote access environment and provide greater assurance that access remains aligned with business
+  requirements.
+executive_summary_positive_conclusion: >-
+  Overall, the assessed remote access environment demonstrated a strong security posture and a sound foundation
+  for protecting remote connectivity.
+positive_summary_intro: >-
+  Positive controls included {strengths}, supporting the secure operation and ongoing oversight of the remote
+  access service.
+commentary_intro: >-
+  A remote access security configuration review was conducted for {client_name}, covering the
+  {remote_access_solution} deployment. The assessment evaluated controls relating to platform configuration,
+  authentication, access governance, cryptographic protection, monitoring, and administrative oversight to
+  determine whether remote access services were operating in a secure and controlled manner.
+commentary_findings_intro: >-
+  The review identified opportunities to strengthen the security posture of the remote access environment.
+  These weaknesses may increase the risk of unauthorised access, credential compromise, interception of
+  communications, excessive permissions, and reduced visibility of malicious activity.
+commentary_conclusion: >-
+  Overall, the assessment identified the following priority areas: {priorities}. Addressing these areas would
+  improve assurance that remote access services remain secure, resilient, and aligned with organisational
+  requirements.
+configuration_intro: >-
+  The following table summarises the key characteristics of the remote access deployment assessed.
+remediation_intro: "To maintain the security posture of the remote access solution:"
+maintenance_recommendations:
+- Continue to manage certificates and other authentication materials through documented issuance, renewal,
+  revocation, and retirement processes where applicable.
+- Periodically review remote access routes, network restrictions, and approved exceptions to confirm connectivity
+  remains limited to authorised destinations.
+- Maintain monitoring of remote access activity and administrative actions to support detection and investigation
+  of security-relevant events.
+- Periodically assess remote access cryptographic settings and authentication mechanisms against current vendor
+  guidance and organisational security requirements.
+report_groups:
+  Platform Configuration:
+    commentary_label: Platform Configuration
+    executive_summary_label: platform configuration
+    executive_summary_priority: addressing platform configuration and operational management
+    executive_summary_intro: The review identified a platform configuration concern affecting remote connectivity
+      and operational management.
+    executive_summary_conclusion: These conditions may limit the availability of device management and other
+      machine-based services before user sign-in, or delay the application of important platform updates.
+    commentary_intro: The platform configuration was reviewed to determine whether remote connectivity, device
+      management, and operational controls aligned with the intended deployment model.
+  Authentication:
+    commentary_label: Authentication and Identity Security
+    executive_summary_label: authentication
+    executive_summary_priority: strengthening authentication and identity management
+    executive_summary_intro: A key theme related to authentication and identity management.
+    executive_summary_conclusion: Collectively, these conditions increase the risk of credential compromise
+      and unauthorised access to internal resources through the remote access platform.
+    commentary_intro: Several opportunities for improvement were identified within the authentication
+      architecture.
+  Administrative Security:
+    commentary_label: Administrative Security
+    executive_summary_label: administrative security
+    executive_summary_priority: strengthening privileged access safeguards
+    executive_summary_intro: The review also considered administrative security.
+    executive_summary_conclusion: Effective privileged access controls help reduce the impact of account misuse
+      and support accountability for administrative actions.
+    commentary_intro: Administrative security controls were assessed for the remote access platform.
+  Cryptography:
+    commentary_label: Cryptographic Protection
+    executive_summary_label: cryptographic security
+    executive_summary_priority: modernising cryptographic protections
+    executive_summary_intro: The assessment also identified opportunities to improve cryptographic protection
+      and communications security.
+    executive_summary_conclusion: The continued use of these technologies may expose remote access
+      communications to downgrade attacks, interception, and weaknesses affecting confidentiality and integrity.
+    commentary_intro: The assessment reviewed protocols and cryptographic controls used to protect remote access
+      communications.
+  Access Control:
+    commentary_label: Access Governance and Control
+    executive_summary_label: access governance and control
+    executive_summary_priority: strengthening access governance and device validation
+    executive_summary_intro: Several observations related to access governance and control.
+    executive_summary_conclusion: These conditions may reduce assurance that remote access remains restricted
+      to authorised users, compliant devices, and approved network paths.
+    commentary_intro: The review considered how remote access permissions and connectivity were managed and
+      restricted.
+  Monitoring and Detection:
+    commentary_label: Monitoring and Detection
+    executive_summary_label: monitoring and detection
+    executive_summary_priority: improving remote access monitoring and investigation
+    executive_summary_intro: The review further identified limitations in monitoring and audit capabilities.
+    executive_summary_conclusion: Reduced visibility of authentication events, administrator activity, and
+      configuration changes may delay the detection and investigation of security incidents.
+    commentary_intro: Monitoring and audit capabilities were reviewed to assess visibility of user activity
+      and administrative actions.
+context:
+- id: client_name
+  label: What is the organisation's name?
+  report_label: Organisation
+  type: text
+  phase: setup
+  required: true
+- id: remote_access_solution
+  label: Which remote access solution is being reviewed?
+  report_label: Remote access solution
+  type: choice
+  phase: setup
+  required: true
+  options:
+  - Microsoft Always On VPN
+  - BeyondTrust PRA
+  - Other
+- id: deployment_type
+  label: How is the PRA solution deployed?
+  report_label: Deployment model
+  type: choice
+  phase: context
+  required: true
+  options:
+  - BeyondTrust Cloud
+  - Hybrid
+  - On-Premises Physical Appliance
+  - On-Premises Virtual Appliance
+  - Other
+  description: The deployment model helps determine responsibility for appliance  management, platform
+    maintenance, security updates, backup and disaster  recovery arrangements, and supporting infrastructure
+    components.
+  option_descriptions:
+    BeyondTrust Cloud: BeyondTrust manages the underlying platform infrastructure and applies  critical
+      platform updates. Connectivity is typically limited to TCP 443.
+    Hybrid: The PRA appliance is cloud-hosted or externally managed, but supporting  components such as
+      identity providers, Gateways, Jump Clients, managed  assets, or supporting infrastructure are hosted
+      within the organisation's environment.
+    On-Premises Virtual Appliance: The organisation is responsible for appliance updates, backups,  networking,
+      disaster recovery, and infrastructure security. The platform  is hosted on customer-managed virtualisation
+      infrastructure.
+    On-Premises Physical Appliance: The organisation is responsible for appliance updates, backups,  networking,
+      disaster recovery, and infrastructure security. The platform  is hosted on dedicated B Series appliance
+      hardware.
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: vpn_authentication_method
+  label: What is the primary VPN authentication method?
+  report_label: Authentication method
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Machine Certificate
+  - User Certificate
+  - EAP-TLS
+  - PEAP
+  - Username and Password
+  - Username and Password with MFA
+  - Other
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+- id: identity_provider
+  label: What is the primary identity provider / authentication source?
+  report_label: Identity provider
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Microsoft Entra ID
+  - Active Directory
+  - LDAP Directory
+  - Local Accounts
+  - Other
+  description: The identity provider determines how users authenticate to the remote  access solution
+    and influences the availability of security controls such  as multi-factor authentication, conditional
+    access, user lifecycle management, identity governance, and access reviews.
+  option_descriptions:
+    Microsoft Entra ID: Users authenticate through Microsoft Entra ID, enabling centralised  identity
+      management and integration with controls such as multi-factor  authentication, Conditional Access,
+      identity governance, and access  reviews.
+    Active Directory: Users authenticate through on-premises Active Directory. Authentication  and access
+      management are controlled through domain-based identities,  groups, and policies.
+    LDAP Directory: Users authenticate through a central LDAP-based directory service. User  identities,
+      groups, and authentication policies are managed within the  directory platform.
+    Local Accounts: Authentication relies on accounts managed directly within the remote  access platform
+      rather than a central identity provider.
+    Other: Authentication is performed using an alternative identity source not  captured by the predefined
+      options.
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+- id: tunnel_type
+  label: Which VPN tunnel type is deployed?
+  report_label: VPN tunnel type
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Device Tunnel
+  - User Tunnel
+  - Device and User Tunnel
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+- id: certificate_authority
+  label: Which Certificate Authority is used for VPN authentication?
+  report_label: Certificate authority
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Active Directory Certificate Services (AD CS)
+  - Intune PKCS
+  - Intune SCEP
+  - Third-Party CA
+  - Other
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+- id: split_tunnel_mode
+  label: How is VPN traffic routed?
+  report_label: VPN routing model
+  type: choice
+  phase: context
+  required: true
+  options:
+  - Full Tunnel
+  - Split Tunnel
+  - Split-by-Exception
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+- id: product_version
+  label: What version of BeyondTrust PRA is deployed?
+  report_label: Product version
+  type: text
+  phase: context
+  required: true
+  description: The product version provides useful assessment context and may assist with  validating
+    feature availability, release lifecycle status, and vendor  guidance during the review.
+  guidance:
+    BeyondTrust PRA: /appliance > Status > Information > Site Status > Product Version
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+questions:
+- id: pra-update-management-not-defined
+  question: Are appliance updates managed through a defined update process?
+  expected_value: "Appliance updates are managed through a defined maintenance and update \nprocess."
+  expected_answer: compliant
+  finding_title: Appliance Update Process Not Defined
+  description: Appliance updates were not managed through a defined update process.
+  solution: Establish and maintain a documented update process for the BeyondTrust  appliance, including
+    update monitoring, maintenance windows, testing,  approval, and deployment activities.
+  theme: Platform Configuration
+  commentary: Regular software maintenance helps ensure vulnerabilities, bug fixes, and  security improvements
+    are applied in a timely manner. A defined update  process helps maintain platform security, stability,
+    and vendor  supportability.
+  positive: Appliance updates were managed through a defined update process.
+  guidance:
+    common: "Review how appliance updates are managed and determine whether updates \nare installed through\
+      \ a defined and documented process."
+    BeyondTrust PRA: /appliance > Updates
+  references:
+  - https://docs.beyondtrust.com/pra/docs/welcome-to-privileged-remote-access
+  - https://docs.beyondtrust.com/pra/docs/pf-updates
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: aovpn-prelogon-connectivity-disabled
+  question: Is Always On VPN connectivity enforced without requiring user intervention?
+  expected_value: "Always On VPN connectivity is established automatically without user \nintervention."
+  expected_answer: compliant
+  finding_title: Pre-Logon VPN Connectivity Not Available
+  description: VPN connectivity was not available before user authentication.
+  solution: Consider enabling pre-logon connectivity where organisational requirements  rely on device
+    management or machine-based services prior to user  authentication.
+  theme: Platform Configuration
+  summary_commentary: VPN connectivity was not available before user authentication.
+  commentary_paragraph: 1
+  commentary: Pre-logon VPN connectivity supports device management, Group Policy  processing, certificate
+    enrollment, and other infrastructure services  before user sign-in. Environments relying on device
+    tunnels may require  this capability.
+  positive: VPN connectivity was available prior to user logon.
+  positive_commentary: VPN connectivity was established automatically before user logon, supporting device-level
+    connectivity and management without requiring user intervention.
+  positive_summary_commentary: Always On VPN connectivity was available before user logon.
+  positive_summary_priority: 6
+  guidance:
+    common: "Determine whether VPN connectivity is established automatically without \nrequiring users\
+      \ to manually launch or connect the VPN. Confirm \nconnectivity is available whenever the device\
+      \ is outside trusted networks."
+    Microsoft Always On VPN: "VPN Profile XML. Confirm AlwaysOn=true and Device Tunnel configuration \n\
+      where applicable."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+  sureformat_id: SC-3448
+- id: user-mfa-not-enforced
+  question: Is multi-factor authentication enforced for all remote access users?
+  expected_value: MFA / 2FA configured
+  expected_answer: compliant
+  finding_title: Multi-Factor Authentication Not Enforced for Users
+  description: Multi-factor authentication was not enforced for remote access users.
+  solution: Configure multi-factor authentication as a mandatory requirement for all remote access user
+    accounts.
+  theme: Authentication
+  summary_commentary: Multi-factor authentication was not enforced for remote access users.
+  commentary_paragraph: 1
+  commentary: Without a second factor, stolen or reused user credentials may be sufficient to obtain access
+    to organisational systems.
+  positive: Multi-factor authentication was enforced for all remote access users.
+  positive_commentary: Multi-factor authentication was enforced for remote access users, providing an additional
+    verification step beyond primary credentials.
+  positive_summary_commentary: Multi-factor authentication was enforced for remote access users.
+  positive_summary_priority: 4
+  guidance:
+    common: "Review the authentication configuration and determine whether all users \nare required to\
+      \ complete multi-factor authentication before remote access \nis granted."
+    BeyondTrust PRA: '/login > Users & Security > Group Policies > Account Settings
+
+
+      - Two Factor Authentication: Checked
+
+      - Log in with an authenticator app: Required
+
+      - Log in with TOTP ?
+
+      - Log in with FIDO2 ?'
+    Microsoft Always On VPN: NPS > Network Policies > Authentication Configuration
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  - https://docs.beyondtrust.com/pra/docs/pf-group-policies#group-policy-settings
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+- id: admin-mfa-not-enforced
+  question: Are administrative and privileged accounts protected by multi-factor authentication?
+  expected_value: '- Two Factor Authentication: Checked
+
+    - Log in with an authenticator app: Required'
+  expected_answer: compliant
+  finding_title: Administrator Multi-Factor Authentication Not Enforced
+  description: Multi-factor authentication was not enforced for privileged administrator accounts.
+  solution: Configure multi-factor authentication as a mandatory control for all administrative and privileged
+    accounts.
+  theme: Authentication
+  summary_commentary: Multi-factor authentication was not enforced for privileged administrators.
+  commentary_paragraph: 1
+  commentary: Compromise of a privileged account could allow unauthorised configuration changes or access
+    to sensitive systems.
+  positive: Multi-factor authentication was enforced for administrative and privileged  accounts.
+  positive_commentary: Administrative and privileged accounts were protected by multi-factor authentication,
+    reducing the risk of unauthorised platform management.
+  positive_summary_commentary: Administrative and privileged accounts were protected by multi-factor authentication.
+  positive_summary_priority: 5
+  guidance:
+    common: "Review the authentication requirements applied to administrative, \nprivileged, break-glass,\
+      \ and platform management accounts. Verify that \nMFA is enforced for all accounts capable of administering\
+      \ or managing the \nremote access solution."
+    BeyondTrust PRA: "/login > Users & Security > Group Policies > Account Settings\n\nReview Group Policies\
+      \ assigned to administrators and verify MFA \nrequirements such as TOTP or FIDO2 are enforced."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  - https://docs.beyondtrust.com/pra/docs/pf-group-policies#group-policy-settings
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+- id: aovpn-device-authentication-not-enforced
+  question: "Is machine certificate authentication required for Device Tunnel \nconnections?"
+  expected_value: Device Tunnel connections authenticate using machine certificates only.
+  expected_answer: compliant
+  finding_title: Device Authentication Not Enforced
+  description: Device Tunnel connections were not restricted to machine certificate  authentication.
+  solution: Restrict Device Tunnel authentication to machine certificates to ensure connectivity is limited
+    to trusted and managed devices.
+  theme: Authentication
+  summary_commentary: Device Tunnel connections were not restricted to machine certificate authentication.
+  commentary_paragraph: 2
+  commentary: Machine-certificate requirements help establish device identity and confirm that connecting
+    systems are trusted and managed. Without this restriction, device trust is harder to assure.
+  positive: Device Tunnel connectivity required machine certificates.
+  positive_commentary: Device Tunnel connections required machine certificate authentication, helping ensure
+    that remote connectivity was established by trusted, managed devices.
+  positive_summary_commentary: Machine certificate authentication was required for Device Tunnel connections.
+  positive_summary_priority: 1
+  guidance:
+    common: "Determine how Device Tunnel connections authenticate to the VPN service. \nConfirm device\
+      \ identity is validated using machine certificates rather \nthan user credentials and verify only\
+      \ trusted, managed devices can \nestablish Device Tunnel connections."
+    Microsoft Always On VPN: "NPS > Network Policies > Constraints > Authentication Methods, and RRAS\
+      \ > \nSecurity > Authentication Provider\n\nConfirm Device Tunnel connections require machine certificate\
+      \ \nauthentication."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+- id: pra-vendor-authentication-not-secure
+  question: Are vendor authentication controls configured in accordance with organisational security requirements?
+  expected_value: 'Vendor Authentication:
+
+    - Vendor Account Lockout After: configured
+
+    - Vendor Account Lockout Duration: configured
+
+
+    Vendor Passwords:
+
+    - Minimum Password Length: configured
+
+    - Complex Passwords: required
+
+    - Password Expiration: configured
+
+    - Default Authentication Method: ?
+
+    - Default Password Expiration: ?'
+  expected_answer: compliant
+  finding_title: Vendor Authentication Controls Not Sufficiently Configured
+  description: Vendor authentication controls were not configured in accordance with  organisational security
+    requirements.
+  solution: Review and strengthen vendor authentication controls. Ensure that  appropriate security settings
+    such as MFA, password complexity, account  lockout protections, and secure account management controls
+    are enforced  for all vendor accounts.
+  theme: Authentication
+  commentary: Vendor accounts often provide external users with privileged or sensitive  access to organisational
+    systems. Weak authentication controls may increase  the risk of account compromise through password
+    attacks, credential theft,  or unauthorised access. Appropriate authentication controls help ensure  that
+    third-party access is governed and protected in line with  organisational security requirements.
+  positive: Vendor authentication controls were configured in accordance with  organisational security
+    requirements.
+  guidance:
+    common: 'Review the authentication controls applied to vendor accounts and
+
+      determine whether appropriate security settings are configured.'
+    BeyondTrust PRA: Management > Security > Vendor Authentication / Vendor Passwords
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-security#vendor-authentication
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: shared-accounts-permitted
+  question: Are individual user accounts required for remote access?
+  expected_value: All remote access users are assigned unique individual accounts.
+  expected_answer: compliant
+  finding_title: Shared Accounts Permitted
+  description: Shared accounts were permitted.
+  solution: Replace shared accounts with uniquely assigned user accounts to improve  accountability and
+    auditability.
+  theme: Authentication
+  summary_commentary: Shared accounts were permitted, reducing accountability for remote access activity.
+  commentary_paragraph: 3
+  commentary: Shared credentials reduce auditability and make it difficult to attribute actions to individual
+    users.
+  positive: All remote access was performed using uniquely assigned accounts.
+  guidance:
+    common: "Determine how users authenticate to the remote access platform and \nwhether uniquely assigned\
+      \ identities are used. Confirm that generic, \nshared, or team accounts are not used for remote\
+      \ access activities."
+    BeyondTrust PRA: "Review the user account inventory and authentication model. Determine \nwhether\
+      \ users authenticate using individually assigned accounts through \nSSO, a directory service, or\
+      \ local platform accounts. Confirm that shared\noperational or administrative accounts are not used."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+- id: local-accounts-enabled
+  question: Is remote access authentication integrated with a centrally managed identity provider?
+  expected_value: Authentication is integrated with a centrally managed identity provider and  locally
+    managed platform accounts are restricted to approved administrative  or emergency access scenarios.
+  expected_answer: compliant
+  finding_title: Local Accounts Enabled
+  description: Remote access authentication relied on locally managed accounts rather than an enterprise
+    identity provider.
+  solution: Migrate remote access authentication to a centrally managed identity platform such as Entra
+    ID, Active Directory, LDAP, or RADIUS.
+  theme: Authentication
+  summary_commentary: Authentication relied on locally managed accounts rather than an enterprise identity provider.
+  commentary_paragraph: 3
+  commentary: Local accounts can reduce visibility, complicate account lifecycle management, and limit consistent
+    enforcement of controls such as multi-factor authentication and conditional access.
+  positive: Remote access authentication was integrated with a central identity provider.
+  positive_commentary: Remote access authentication was integrated with a centrally managed identity provider,
+    supporting consistent identity lifecycle and access governance.
+  positive_summary_commentary: Remote access authentication used a centrally managed identity provider.
+  positive_summary_priority: 5
+  guidance:
+    common: "Review the configured authentication source and determine whether users \nauthenticate through\
+      \ a centrally managed identity platform such as \nMicrosoft Entra ID, Active Directory, or an enterprise\
+      \ directory service. \nConfirm that reliance on locally managed platform accounts is minimised \n\
+      and restricted to approved administrative or break-glass use cases."
+    BeyondTrust PRA: "Users & Security > Security Providers\n\nReview configured Security Providers and\
+      \ determine whether users \nauthenticate through centrally managed identity providers (e.g. SAML,\
+      \ \nOIDC, LDAP, AD) instead of locally managed PRA accounts where appropriate."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  - https://docs.beyondtrust.com/pra/docs/pf-security-providers
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+- id: vpn-weak-authentication-methods
+  question: Are only modern and secure authentication methods permitted?
+  expected_value: Authentication relies on centrally managed identity services, MFA-enabled  authentication,
+    and vendor-supported authentication protocols. Deprecated,  insecure, or password-only authentication
+    methods are disabled.
+  expected_answer: compliant
+  finding_title: Weak Authentication Methods Allowed
+  description: Legacy authentication mechanisms were enabled.
+  solution: Retire legacy authentication mechanisms and standardise on modern, vendor-supported authentication
+    methods.
+  theme: Authentication
+  summary_commentary: Legacy authentication mechanisms remained enabled.
+  commentary_paragraph: 3
+  commentary: Legacy methods may be susceptible to password attacks, interception, and replay, and may not
+    support modern identity protections.
+  positive: Legacy authentication mechanisms were disabled.
+  positive_commentary: Deprecated and insecure authentication methods were disabled in favour of modern,
+    vendor-supported alternatives.
+  positive_summary_commentary: Deprecated and insecure authentication methods were disabled.
+  positive_summary_priority: 3
+  guidance:
+    common: Review configured authentication methods and confirm deprecated or  insecure authentication
+      mechanisms are not permitted where the platform  supports stronger alternatives. Examples may include
+      PAP, CHAP,  password-only authentication, or other legacy authentication methods.
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+- id: pra-credential-injection-not-used
+  question: Are credentials injected rather than disclosed to users?
+  expected_value: Privileged credentials are injected and are not disclosed to end users.
+  expected_answer: compliant
+  finding_title: Credentials Disclosed to Users
+  description: Privileged credentials were exposed to end users rather than being managed  through credential
+    injection.
+  solution: Where supported, use credential injection mechanisms to avoid exposing  privileged credentials
+    to users.
+  theme: Administrative Security
+  commentary: Credential injection reduces the risk of password disclosure, reuse,  unauthorised storage,
+    and misuse by privileged users.
+  positive: Credential injection was used for privileged access.
+  guidance:
+    common: "Review how privileged users access managed systems. Determine whether \ncredentials are supplied\
+      \ automatically by the platform through credential \ninjection or whether users are able to view,\
+      \ copy, export, or manually \nenter privileged credentials."
+    BeyondTrust PRA: "Review Password Safe and session launch workflows. Verify whether users \nestablish\
+      \ privileged sessions using credential injection mechanisms or \nwhether passwords are disclosed\
+      \ to users before or during access."
+  references:
+  - https://docs.beyondtrust.com/pra/docs/desktop-credential-injection
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-file-transfer-malware-scanning-not-enabled
+  question: Are transferred files subject to malware scanning before delivery?
+  expected_value: 'File transfers are inspected by an integrated malware scanning solution
+
+    prior to delivery.'
+  expected_answer: compliant
+  finding_title: File Transfer Malware Scanning Not Enabled
+  description: File transfers were not inspected for malicious content prior to delivery.
+  solution: Consider integrating PRA file transfers with an ICAP-compatible malware scanning platform
+    where additional inspection and content filtering capabilities are required.
+  theme: Administrative Security
+  commentary: BeyondTrust PRA supports integration with external ICAP-compatible malware  scanning solutions
+    for certain file transfers. While not a baseline  requirement for secure PRA operation, this capability
+    may provide an additional layer of defence-in-depth for organisations with enhanced  monitoring, malware
+    prevention, or regulatory requirements.
+  positive: File transfers were inspected using integrated malware scanning controls.
+  guidance:
+    common: "Review whether an ICAP server is configured and whether file transfers \nare inspected before\
+      \ delivery."
+    BeyondTrust PRA: /login > Management > Security > ICAP Configuration
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-security#icap-configuration
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-session-context-not-required
+  question: "Are users required to provide a ticket reference or business justification \nbefore initiating\
+    \ privileged sessions?"
+  expected_value: "Review the Context Requirement settings and determine whether users are \nrequired\
+    \ to provide a ticket ID or business justification prior to starting \nprivileged sessions."
+  expected_answer: compliant
+  finding_title: Session Context Not Required
+  description: Privileged sessions could be initiated without requiring users to provide  business justification
+    or a ticket reference.
+  solution: Configure Asset Policies to require a ticket reference, business  justification, or equivalent
+    access context before privileged sessions are  initiated.
+  theme: Administrative Security
+  commentary: Requiring a ticket reference or business justification increases  accountability and helps
+    organisations demonstrate that privileged access  activities relate to legitimate business requirements.
+    Session context also improves auditability and can assist with incident investigation and change  tracking.
+  positive: Privileged sessions required users to provide appropriate business context  before access
+    was granted.
+  guidance:
+    common: "Determine whether users must provide operational context before accessing \nprivileged systems.\
+      \ Examples include ticket numbers, change references, \nincident references, or free-text business\
+      \ justification."
+    BeyondTrust PRA: Asset Management > Asset Policies > Context Requirement
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-jump-policies#context-requirement
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-vault-password-rotation-not-enforced
+  question: Are privileged credentials rotated automatically?
+  expected_value: 'Vault Account Policies enforce:
+
+    - Scheduled password rotation
+
+    - A defined maximum password age
+
+    - Automatic credential rotation after credential check-in where supported'
+  expected_answer: compliant
+  finding_title: Privileged Credential Rotation Not Enforced
+  description: Privileged credentials were not automatically rotated, increasing the risk associated with
+    credential disclosure, reuse, and long-term compromise.
+  solution: Implement automated credential rotation through Vault Account Policies and ensure credentials
+    are rotated regularly and following credential check-in where appropriate.
+  theme: Administrative Security
+  commentary: Automatic credential rotation limits the usefulness of compromised credentials and reduces
+    the likelihood of unauthorised access through reused, shared, or previously exposed passwords.
+  positive: Privileged credentials were rotated automatically using defined Vault governance controls.
+  guidance:
+    common: 'Review account policies and confirm that password rotation is configured
+
+      and enforced for privileged credentials. Review scheduled rotation
+
+      settings, maximum password age, and automatic rotation after credential
+
+      check-in.'
+    BeyondTrust PRA: '/login > Vault > Account Policies
+
+
+      /login > Vault > Options > Global Options'
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-account-policies
+  - https://docs.beyondtrust.com/pra/docs/pf-vault-options#scheduled-password-rotation-rules
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-simultaneous-vault-checkout-allowed
+  question: Are privileged credentials restricted to a single active checkout?
+  expected_value: 'Allow Simultaneous Checkout Rules: Deny'
+  expected_answer: compliant
+  finding_title: Simultaneous Credential Checkout Permitted
+  description: Multiple users were permitted to check out the same privileged credential  simultaneously.
+  solution: Configure Vault Account Policies to prevent simultaneous checkout of  privileged credentials.
+  theme: Administrative Security
+  commentary: Allowing multiple users to check out the same privileged credential at the  same time can
+    reduce accountability and increase the difficulty of  attributing privileged activity to specific
+    individuals.
+  positive: Privileged credentials were restricted to a single active checkout.
+  guidance:
+    common: Determine whether multiple users can check out the same privileged  credential simultaneously.
+    BeyondTrust PRA: '/login > Vault > Account Groups / Account Policies
+
+      /login > Vault > Options > Global Options'
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-account-groups
+  - https://docs.beyondtrust.com/pra/docs/pf-vault-options#allow-simultaneous-checkout-rules
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: vpn-insecure-protocol-enabled
+  question: Are legacy VPN protocols such as PPTP disabled?
+  expected_value: Legacy VPN protocols such as PPTP are disabled.
+  expected_answer: compliant
+  finding_title: Insecure VPN Protocols Enabled
+  description: Legacy VPN protocols remained enabled.
+  solution: Remove support for deprecated VPN protocols and permit only modern, security-approved alternatives.
+  theme: Cryptography
+  summary_commentary: Legacy VPN protocols remained enabled despite known security weaknesses.
+  commentary_paragraph: 1
+  commentary: Deprecated VPN protocols contain known weaknesses and are unsuitable for protecting sensitive
+    organisational communications.
+  positive: Legacy VPN protocols have been disabled.
+  positive_commentary: Deprecated VPN protocols were disabled, reducing exposure to protocols with known
+    security weaknesses.
+  positive_summary_commentary: Deprecated VPN protocols were disabled.
+  positive_summary_priority: 3
+  guidance:
+    common: "Review the VPN protocols supported by the platform and verify that \ndeprecated protocols\
+      \ such as PPTP are disabled and cannot be used by \nclients."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+- id: weak-tls-configuration
+  question: Are only TLS 1.2 and TLS 1.3 permitted for remote access communications?
+  expected_value: TLS 1.0 and TLS 1.1 are disabled. Only TLS 1.2 and TLS 1.3 are permitted.
+  expected_answer: compliant
+  finding_title: Weak TLS Configuration
+  description: Deprecated TLS versions were permitted for remote access communications.
+  solution: Enforce the use of TLS 1.2 and TLS 1.3 for remote access communications by  removing support
+    for older protocol versions.
+  theme: Cryptography
+  summary_commentary: Deprecated TLS versions remained supported for remote access communications.
+  commentary_paragraph: 1
+  commentary: Deprecated TLS versions may expose remote access communications to downgrade attacks and other
+    cryptographic weaknesses.
+  positive: Remote access communications were restricted to supported TLS versions.
+  positive_commentary: Remote access communications were restricted to supported TLS versions, reducing
+    exposure to weaknesses in deprecated protocol versions.
+  positive_summary_commentary: Remote access communications used supported TLS versions.
+  positive_summary_priority: 3
+  guidance:
+    common: "Review TLS configuration and confirm that only supported TLS versions are \npermitted for\
+      \ VPN communications."
+    Microsoft Always On VPN: RRAS Server, SCHANNEL TLS Configuration, NPS and Windows Security Settings
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+  sureformat_id: SC-1946
+- id: weak-cryptography
+  question: Are deprecated ciphers and cryptographic algorithms disabled?
+  expected_value: Deprecated cryptographic algorithms and weak cipher suites are disabled.
+  expected_answer: compliant
+  finding_title: Weak Cryptographic Algorithms Permitted
+  description: Weak or deprecated cryptographic algorithms remained enabled.
+  solution: Align the cryptographic configuration with current vendor guidance and  industry best practice.
+  theme: Cryptography
+  summary_commentary: Weak or deprecated cryptographic algorithms remained enabled.
+  commentary_paragraph: 1
+  commentary_paragraph: 2
+  commentary: Weak algorithms may reduce the confidentiality and integrity of remote access communications
+    and increase exposure to cryptographic attacks.
+  positive: Strong, modern cryptographic algorithms were enforced.
+  positive_commentary: Strong, modern cryptographic algorithms were enforced to protect the confidentiality
+    and integrity of remote access communications.
+  positive_summary_commentary: Strong, modern cryptographic algorithms were enforced.
+  positive_summary_priority: 3
+  guidance:
+    common: "Review cryptographic configuration including cipher suites, encryption \nalgorithms, integrity\
+      \ algorithms, and key exchange settings. Confirm \ndeprecated or weak algorithms are disabled."
+    BeyondTrust PRA: /appliance > Security > Certificates > TLS Configuration
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  - https://docs.beyondtrust.com/pra/docs/pf-tls-configuration
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+  sureformat_id: SC-1520
+- id: vpn-unrestricted-split-tunnelling
+  question: Is split tunnelling disabled or appropriately restricted?
+  expected_value: "Split tunnelling is disabled or restricted to approved routes and \ndestinations."
+  expected_answer: compliant
+  finding_title: Unrestricted Split Tunnelling
+  description: Split tunnelling was enabled without appropriate controls.
+  solution: Minimise the use of split tunnelling and, where it remains necessary,  implement appropriate
+    restrictions, monitoring, and governance controls.
+  theme: Access Control
+  summary_commentary: Split tunnelling was enabled without appropriate restrictions or compensating controls.
+  commentary_paragraph: 1
+  commentary: This can expose managed devices to untrusted networks while they are connected to internal resources.
+  positive: Split tunnelling was disabled or appropriately controlled.
+  positive_commentary: VPN traffic routing was disabled or appropriately restricted, reducing the risk of
+    unmanaged traffic paths while users were connected to internal resources.
+  positive_summary_commentary: VPN traffic routing was disabled or appropriately restricted.
+  positive_summary_priority: 2
+  guidance:
+    common: "Review VPN routing behaviour and determine whether split tunnelling is \ndisabled or governed\
+      \ through documented restrictions, approved routes, \nand security controls."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+  sureformat_id: SC-3425
+- id: aovpn-route-validation-not-enforced
+  question: Are VPN routes restricted to approved destinations and networks?
+  expected_value: VPN routes are restricted to approved networks and destinations only.
+  expected_answer: compliant
+  finding_title: Route Validation Controls Not Enforced
+  description: Route restrictions and validation controls were not enforced for VPN  traffic.
+  solution: Validate configured VPN routes and enforce route validation controls to  limit connectivity
+    to approved destinations.
+  theme: Access Control
+  summary_commentary: Route validation controls were not enforced for VPN traffic.
+  commentary_paragraph: 1
+  commentary: Without route validation, traffic may bypass approved network paths and organisational security
+    controls.
+  positive: Route validation controls were implemented and enforced.
+  positive_commentary: Route restrictions and validation controls were enforced to limit VPN connectivity
+    to approved network paths and destinations.
+  positive_summary_commentary: VPN routes were restricted to approved destinations.
+  positive_summary_priority: 2
+  guidance:
+    common: "Review which networks and resources are accessible through the VPN. \nConfirm only approved\
+      \ routes and destinations are available and that \nunnecessary internal networks are not exposed\
+      \ to remote devices."
+    Microsoft Always On VPN: "VPN Profile XML > Routes, RRAS configuration, route validation controls\
+      \ \nand exclusions"
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+- id: device-compliance-not-enforced
+  question: Are device compliance or health checks performed before granting remote access?
+  expected_value: "Device compliance or health validation is performed before remote access is \ngranted."
+  expected_answer: compliant
+  finding_title: Device Trust Validation Not Enforced
+  description: Remote access was granted without validating device security posture.
+  solution: Introduce device compliance validation to ensure security requirements are  satisfied before
+    access is granted.
+  theme: Access Control
+  summary_commentary: Device security posture was not validated before remote access was granted.
+  commentary_paragraph: 1
+  commentary: Devices that do not meet security requirements may still reach organisational systems and services.
+  positive: Device compliance validation was enforced prior to access.
+  positive_commentary: Device compliance or health validation was required before remote access was granted,
+    providing assurance that connecting devices met security requirements.
+  positive_summary_commentary: Device compliance was validated before remote access was granted.
+  positive_summary_priority: 2
+  guidance:
+    common: "Determine whether devices are evaluated against security requirements \nbefore remote access\
+      \ is granted. Examples include compliance policies, \nhealth checks, certificates, patch validation,\
+      \ or endpoint security \nrequirements."
+    Microsoft Always On VPN: Device certificates, Intune compliance policies, or computer-group  restrictions.
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+  sureformat_id: SC-7895
+- id: user-access-not-reviewed
+  question: Are remote access permissions reviewed on a regular basis?
+  expected_value: "Remote access permissions are reviewed periodically and evidence of reviews \nis retained."
+  expected_answer: compliant
+  finding_title: User Access Not Periodically Reviewed
+  description: Remote access permissions were not subject to periodic review.
+  solution: Establish a formal access review process to validate ongoing business need  and remove unnecessary
+    permissions.
+  theme: Access Control
+  summary_commentary: Remote access permissions were not subject to periodic review.
+  commentary_paragraph: 2
+  commentary: Without periodic reviews, excessive or orphaned permissions may persist after business needs
+    change.
+  positive: Remote access permissions were reviewed regularly.
+  positive_commentary: Remote access permissions were reviewed periodically to confirm continued business
+    need and alignment with least-privilege principles.
+  positive_summary_commentary: Remote access permissions were periodically reviewed.
+  positive_summary_priority: 5
+  guidance:
+    common: "Ask how remote access permissions are reviewed, who performs the review, \nhow often it occurs,\
+      \ and whether evidence of recent reviews can be \nprovided. Where formal reviews are not performed,\
+      \ determine whether \ncompensating controls such as account expiry, identity governance \nprocesses,\
+      \ automated lifecycle management, or access recertification \nmechanisms are in place."
+    Microsoft Always On VPN: "Active Directory or Entra ID VPN access groups, access review records, \n\
+      and entitlement reviews."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+- id: pra-jump-clients-not-restricted
+  question: "Are Jump Clients deployed only to approved and appropriately governed \nsystems?"
+  expected_value: "Jump Clients are deployed only to approved systems, assigned to appropriate \nAsset\
+    \ Groups, and reviewed periodically."
+  expected_answer: compliant
+  finding_title: Jump Client Deployment Not Restricted
+  description: Jump Clients were deployed without appropriate governance or restrictions.
+  solution: Restrict Jump Client deployment to approved systems and review deployments  periodically.
+  theme: Access Control
+  commentary: Jump Clients provide persistent unattended remote access to managed systems. Uncontrolled
+    deployment may introduce long-lived remote access paths into sensitive systems and environments, increasing
+    the risk of excessive access, orphaned remote access agents, and unauthorised connectivity. Restricting
+    deployments to approved systems and periodically reviewing existing Jump Clients helps maintain visibility
+    and supports least-privilege access principles.
+  positive: Jump Client deployment was appropriately controlled.
+  guidance:
+    common: "Review deployed Jump Clients, associated Asset Groups, automatic upgrade \nsettings, stale\
+      \ client cleanup settings, and deployment governance \ncontrols."
+    BeyondTrust PRA: /login > Asset Management > Jump Clients
+  references:
+  - https://docs.beyondtrust.com/pra/docs/jump-clients-1
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-vendor-account-expiration-not-enforced
+  question: Are vendor accounts subject to automatic expiration controls?
+  expected_value: "Review Vendor Group settings and determine whether:\n  - Vendor users expire after\
+    \ a defined period\n  - Expired users are automatically deleted\n  - Vendor access requires periodic\
+    \ renewal"
+  expected_answer: compliant
+  finding_title: Vendor Account Expiration Not Enforced
+  description: Vendor accounts were not subject to automatic expiration controls.
+  solution: Configure vendor account expiration settings and automatic cleanup controls  to ensure third-party
+    access is removed when no longer required.
+  theme: Access Control
+  commentary: Vendor accounts frequently provide third-party access to internal systems  and services.
+    Failure to expire accounts automatically may result in  unnecessary or orphaned access remaining available
+    after business  requirements have ended.
+  positive: Vendor accounts were subject to defined expiration and lifecycle management  controls.
+  guidance:
+    common: "Review how vendor accounts are managed and determine whether account \nlifecycle controls\
+      \ automatically expire access when it is no longer \nrequired."
+    BeyondTrust PRA: /login > Users & Security > Vendors
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-vendors
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-network-restrictions-not-configured
+  question: "Are administrative and remote access interfaces restricted to approved \nsource networks?"
+  expected_value: "Administrative interfaces, APIs, and remote access consoles are restricted \nto approved\
+    \ source networks where operationally feasible."
+  expected_answer: compliant
+  finding_title: Network Restrictions Not Configured
+  description: Administrative and remote access interfaces were accessible from unrestricted source networks.
+  solution: Where operationally appropriate, configure network restrictions to limit access to administrative
+    interfaces and remote access consoles from approved source networks.
+  theme: Access Control
+  commentary: Network restrictions provide an additional layer of defence by limiting administrative and
+    remote access interfaces to approved source networks. While not required in all environments, organisations
+    with defined management networks, privileged access workstations, VPN gateways, or other trusted administration
+    locations may benefit from restricting access to authorised network ranges.
+  positive: Administrative and remote access interfaces were restricted to approved source networks.
+  guidance:
+    common: "Review whether access to administrative interfaces and remote access \nconsoles is restricted\
+      \ based on source network location."
+    BeyondTrust PRA: '/login > Management > Security > Network Restrictions
+
+
+      Review restrictions configured for:
+
+      - Admin Interface (/login)
+
+      - API Interface (/api)
+
+      - Desktop Access Console
+
+      - Mobile Access Console
+
+      - Web Console (/console)'
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-security#network-restrictions
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: users-can-modify-vpn-configuration
+  question: Are users prevented from modifying security-critical VPN configuration settings?
+  expected_value: "Security-critical VPN settings are centrally managed and cannot be modified \nby standard\
+    \ users."
+  expected_answer: compliant
+  finding_title: Users Able to Modify VPN Security Settings
+  description: End users were able to modify security-relevant VPN configuration settings.
+  solution: Centrally manage VPN configuration settings and prevent end users from  modifying security-critical
+    parameters that could weaken organisational  security controls.
+  theme: Access Control
+  summary_commentary: Users could modify security-relevant VPN settings.
+  commentary_paragraph: 2
+  commentary: Depending on the deployment, users may be able to disable Always On functionality or alter
+    authentication and routing protections.
+  positive: Security-critical VPN settings were centrally managed and could not be  modified by standard
+    users.
+  guidance:
+    common: "Review the VPN client configuration and determine whether end users can \nmodify security-relevant\
+      \ settings such as authentication methods, \nconnection profiles, routing behaviour, or always-on\
+      \ functionality."
+    Microsoft Always On VPN: "Review the deployed VPN profile configuration and verify whether users \n\
+      are permitted to modify, disable, or remove the VPN profile. Confirm \nwhether Always On behaviour\
+      \ can be disabled by end users."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+- id: insufficient-logging
+  question: Are remote access authentication, connection, and session events logged and retained appropriately?
+  expected_value: "Authentication events, connection activity, and session activity are logged \nand retained\
+    \ for an appropriate period to support audit, investigation, and \nreporting requirements."
+  expected_answer: compliant
+  finding_title: Insufficient Remote Access Logging and Monitoring
+  description: Remote access activity was not adequately logged or retained.
+  solution: Ensure that authentication, connection, and session activity is logged and  retained for an
+    appropriate period in accordance with organisational  monitoring and audit requirements.
+  theme: Monitoring and Detection
+  summary_commentary: Remote access activity was not adequately logged or retained.
+  commentary_paragraph: 1
+  commentary: Insufficient logging reduces visibility of suspicious activity,  authentication abuse, and
+    security incidents.
+  positive: Remote access authentication, connection, and session activity was logged  and retained appropriately.
+  positive_commentary: Authentication, connection, and session activity was logged and retained to support
+    monitoring, audit, and investigation.
+  positive_summary_commentary: Remote access activity was logged and retained appropriately.
+  positive_summary_priority: 4
+  guidance:
+    common: 'Review whether authentication attempts, connection events,
+
+      administrative actions, and other security-relevant remote
+
+      access activity are logged and monitored. Determine whether
+
+      logs are regularly reviewed or integrated with a central
+
+      monitoring platform.'
+    Microsoft Always On VPN: "Event Viewer > Microsoft > Windows > RemoteAccess, RRAS Logs, NPS Logs,\
+      \ \nand SIEM Integration."
+    BeyondTrust PRA: "/login > Reports > Access\n/login > Reports > Vault\n/login > Reports > Vendors\n\
+      \nReview session activity, Vault activity, privileged credential usage, \nvendor events, authentication\
+      \ events, and security-relevant \nadministrative actions."
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  - https://docs.beyondtrust.com/pra/docs/pf-reports
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+  sureformat_id: SC-1501
+- id: admin-activity-not-retained-or-reviewed
+  question: Are administrative audit logs retained and available for investigation and review?
+  expected_value: "Administrative actions, configuration changes, Vault administration events, \nand vendor\
+    \ administration activity are recorded, retained, and available \nfor audit and investigation purposes."
+  expected_answer: compliant
+  finding_title: Administrative Activity Not Retained or Reviewed
+  description: Administrative activity was not adequately logged or retained.
+  solution: Implement comprehensive audit logging for administrative activity and establish regular log
+    review procedures.
+  theme: Monitoring and Detection
+  summary_commentary: Administrative activity was not adequately logged or retained.
+  commentary_paragraph: 1
+  commentary: A lack of administrative logging reduces accountability and hinders the  investigation of
+    configuration changes, security incidents, and misuse of  privileged accounts.
+  positive: Administrative actions were logged and retained appropriately.
+  positive_commentary: Administrative actions were logged and retained, supporting accountability and
+    investigation of security-relevant changes.
+  positive_summary_commentary: Administrative activity was logged and retained appropriately.
+  positive_summary_priority: 4
+  guidance:
+    common: "Review available audit or administrative event logs and determine whether \nconfiguration\
+      \ changes, user management activities, policy changes, and \nother privileged actions are recorded\
+      \ and retained for audit purposes."
+    Microsoft Always On VPN: "Event Viewer, Local Security Logs, RRAS Administrative Logs, and SIEM \n\
+      Integration."
+    BeyondTrust PRA: '/login > Reports > Syslog
+
+      /login > Reports > Vault
+
+      /login > Reports > Vendors
+
+      /appliance > Security > Appliance Administration'
+  references:
+  - https://learn.microsoft.com/windows-server/remote/remote-access/vpn/always-on-vpn/
+  - https://docs.beyondtrust.com/pra/docs/pf-reports
+  - https://docs.beyondtrust.com/pra/docs/pf-appliance-administration
+  applies_when:
+    remote_access_solution:
+    - Microsoft Always On VPN
+    - Other
+    - BeyondTrust PRA
+- id: pra-session-inactivity-timeout-not-configured
+  question: "Are inactive users automatically logged out of the access console and \nremoved from privileged\
+    \ sessions?"
+  expected_value: 'Review:
+
+    - Log Out Idle User After: Not "Never"
+
+    - Remove User From Session After Inactivity: Not "No Timeout"'
+  expected_answer: compliant
+  finding_title: Session Inactivity Timeout Not Configured
+  description: Privileged sessions were permitted to remain active indefinitely during  periods of user
+    inactivity.
+  solution: Configure inactivity timeout controls to automatically remove users from  privileged sessions
+    after an appropriate period of inactivity.
+  theme: Monitoring and Detection
+  commentary: Inactive privileged sessions increase the risk of unauthorised access  through unattended
+    workstations, abandoned sessions, or misuse of  authenticated session context. Session timeout controls
+    help ensure  privileged access remains limited to active users.
+  positive: Inactive privileged sessions were automatically terminated after a defined  period of inactivity.
+  guidance:
+    common: "Idle users are automatically logged out of the Access Console and removed \nfrom active sessions\
+      \ after a defined period of inactivity."
+    BeyondTrust PRA: 'Users & Security > Group Policies > Access Permissions
+
+      Management > Security > Access Console (Global?)'
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-group-policies
+  - https://docs.beyondtrust.com/pra/docs/pf-security#log-out-idle-user-after
+  - https://docs.beyondtrust.com/pra/docs/pf-security#remove-user-from-session-after-inactivity
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-session-recording-disabled
+  question: Are privileged remote access sessions recorded?
+  expected_value: "Check:\n  - Enable Screen Sharing Recording\n  - Enable Keystroke Recording\n  - Enable\
+    \ Shell Recording\n  - Enable User Recording for TCP & IP Tunnel Protocol Tunnel\n  - Enable Automatic\
+    \ Logging of System Information\n  - Enable Session Forensics"
+  expected_answer: compliant
+  finding_title: Session Recording Not Enforced
+  description: Privileged remote access sessions were not recorded.
+  solution: Implement session recording for privileged remote access activities and  retain recordings
+    in accordance with organisational retention and audit  requirements.
+  theme: Monitoring and Detection
+  commentary: Session recording provides accountability and supports the investigation of  suspected misuse,
+    unauthorised activity, and security incidents involving  privileged access.
+  positive: Privileged remote access sessions were recorded and retained.
+  guidance:
+    common: "Determine whether privileged remote access sessions are recorded and \nwhether recordings\
+      \ are retained for review, incident investigation, and \naudit purposes."
+    BeyondTrust PRA: "Configuration > Security > Session Policies and Reporting > Session \nRecordings\n\
+      \nConfiguration > Options > Access Session Logging Options"
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-configuration
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
+- id: pra-session-recording-can-be-disabled
+  question: Can Asset Policies override and disable privileged session recording?
+  expected_value: 'Disabled Recordings: Not checked'
+  expected_answer: compliant
+  finding_title: Session Recording Can Be Disabled Through Asset Policies
+  description: Asset Policies permitted privileged sessions to bypass session recording  controls.
+  solution: Ensure privileged Asset Policies do not disable session recording  functionality and review
+    policy exceptions regularly.
+  theme: Monitoring and Detection
+  commentary: Session recording is an important detective and forensic control for  privileged access
+    activities. Allowing Asset Policies to disable recording  may reduce accountability and limit the
+    organisation's ability to  investigate privileged activity, unauthorised actions, or security  incidents
+    affecting critical systems.
+  positive: Session recording controls could not be bypassed through Asset Policy  configuration.
+  guidance:
+    common: "Review configured Asset Policies and confirm the \"Disable Recordings\" \noption is not enabled\
+      \ for privileged Assets."
+    BeyondTrust PRA: Asset Management > Asset Policies > Disable Recordings
+  references:
+  - https://docs.beyondtrust.com/pra/docs/pf-jump-policies#disable-recordings
+  applies_when:
+    remote_access_solution:
+    - BeyondTrust PRA
