@@ -30,6 +30,25 @@ The optional `audit-workbench packs` and `audit-workbench assess` commands
 operate on Workbench-native packs and are not required for the menu. Use
 `audit-workbench assess --help` for their options.
 
+## CSA Cyber SureFormat XML
+
+Start the interactive menu with:
+
+```powershell
+audit-workbench --csacyber
+```
+
+SureFormat export is available for firewall configuration reviews and the
+migrated MDM, Microsoft Always On VPN, BeyondTrust PRA and VoIP guided
+reviews. It is not available for Workbench-native firewall or Barracuda guided
+reviews, or for the direct `assess` command.
+
+Supported workflows write HTML and SureFormat XML instead of JSON. Mappings
+use the assessment and finding identifiers defined in the relevant packs or
+firewall finding definitions. Unmapped findings are reported in the terminal
+and omitted as separate XML items; review the HTML report for the full results.
+Some guided reviews request a hostname for each assessment scope.
+
 !!! warning "Sensitive information"
     Configuration files and reports can contain customer and network details.
     Keep them in approved storage and review them before sharing. Do not add

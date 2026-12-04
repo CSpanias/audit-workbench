@@ -38,7 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_OUTPUT_DIR,
         help="Output directory for the interactive menu",
     )
-    parser.add_argument("--csacyber", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--csacyber",
+        action="store_true",
+        help="Export mapped findings as CSA Cyber SureFormat XML in supported menu workflows",
+    )
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("packs", help="List built-in assessment packs")
 
@@ -216,6 +220,8 @@ def main(argv: list[str] | None = None) -> None:
             console.print("\nAssessment cancelled.")
             raise SystemExit(130)
         return
+    if args.csacyber:
+        parser.error("--csacyber is only available through the interactive menu")
     if args.command == "packs":
         for pack_id in BUILTIN_PACKS:
             console.print(pack_id)

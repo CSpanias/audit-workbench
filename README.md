@@ -54,6 +54,10 @@ Workbench-native Barracuda and firewall packs. They use the shared evidence
 model and are separate from the migrated Audit Companion and Firewall-Audit
 report formats.
 
+For CSA Cyber SureFormat XML in supported interactive workflows, run
+`audit-workbench --csacyber`. See the [workflow documentation](docs/workflow.md)
+for supported assessments and mapping limitations.
+
 ## Evidence and privacy
 
 The migrated guided assessments record the chosen evidence source in the

@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 from io import StringIO
+from xml.etree import ElementTree
 
 import pytest
 
@@ -79,6 +80,53 @@ def test_menu_runs_full_firewall_configuration_workflow(monkeypatch, tmp_path):
     report = json.loads(json_paths[0].read_text(encoding="utf-8"))
     assert report["findings"]
     assert len(list(output.glob("*.html"))) == 1
+
+
+def test_csacyber_menu_exports_mapped_firewall_xml(tmp_path):
+    source = tmp_path / "firewall.conf"
+    source.write_text(
+        'config system interface\nend\n'
+        'config firewall policy\n edit 1\n'
+        '  set srcaddr "all"\n  set dstaddr "all"\n'
+        '  set action accept\n  set service "ALL"\n next\nend\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "output"
+    subprocess.run(
+        [
+            sys.executable, "-m", "audit_workbench.cli", "--csacyber",
+            "--output-dir", str(output),
+        ],
+        input=f"1\n2\n{source}\n\n",
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+
+    xml_path = next(output.glob("*.xml"))
+    ids = {node.get("id") for node in ElementTree.parse(xml_path).iter("vulnerability")}
+    assert {"SC-3393", "SC-1831"}.issubset(ids)
+    assert len(list(output.glob("*.html"))) == 1
+    assert not list(output.glob("*.json"))
+
+
+def test_csacyber_flag_is_discoverable_and_not_ignored_by_direct_commands(capsys):
+    assert "--csacyber" in cli.build_parser().format_help()
+    with pytest.raises(SystemExit) as error:
+        cli.main(["--csacyber", "assess", "firewall-configuration"])
+    assert error.value.code == 2
+    assert "only available through the interactive menu" in capsys.readouterr().err
+
+
+def test_csacyber_flag_is_passed_to_guided_reviews(monkeypatch):
+    _inputs(monkeypatch, ["4", "1", "1"])
+    calls = []
+    monkeypatch.setattr(cli, "_run_pack", lambda *args: calls.append(args))
+
+    cli.main(["--csacyber"])
+
+    assert calls[0][0].id == "voip"
+    assert calls[0][2] is True
 
 
 def test_guided_result_retains_source_in_json_and_html(monkeypatch, tmp_path):
