@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from audit_workbench.firewall.analysis.cisco_checks import run_cisco_checks
-from audit_workbench.firewall.analysis.assessment_context import find_temporary_access
+from audit_workbench.firewall.analysis.barracuda_checks import run_barracuda_checks
 from audit_workbench.firewall.analysis.fortigate_checks import run_fortigate_checks
 from audit_workbench.firewall.common.vendor_detection import VendorDetector
 from audit_workbench.firewall.parsers.factory import ParserFactory
@@ -62,7 +62,7 @@ class FirewallAuditAdapter:
                 "The WatchGuard parser provides policy inventory only; no automated security checks were run."
             )
         elif vendor == "barracuda":
-            findings = find_temporary_access(config)
+            findings = run_barracuda_checks(config)
         else:
             raise ValueError(
                 f"No firewall security checks are available for detected vendor {vendor!r}."

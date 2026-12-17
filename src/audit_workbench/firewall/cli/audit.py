@@ -15,7 +15,7 @@ from rich.progress import (
 from rich.text import Text
 
 from audit_workbench.firewall.analysis.cisco_checks import run_cisco_checks
-from audit_workbench.firewall.analysis.assessment_context import find_temporary_access
+from audit_workbench.firewall.analysis.barracuda_checks import run_barracuda_checks
 from audit_workbench.firewall.analysis.watchguard_checks import run_watchguard_checks
 from audit_workbench.firewall.analysis.fortigate_checks import run_fortigate_checks
 from audit_workbench.firewall.common.console import console, success, warn
@@ -68,7 +68,7 @@ def run_audit_workflow(args: Namespace) -> None:
         elif vendor == "watchguard":
             findings = run_watchguard_checks(config, args.assessment_ip)
         elif vendor == "barracuda":
-            findings = find_temporary_access(config)
+            findings = run_barracuda_checks(config)
         else:
             raise ValueError(f"No analysis workflow is available for detected vendor: {vendor}.")
         report = build_report(config, findings, config_path.name, args.assessment_ip)

@@ -26,7 +26,7 @@ _COVERAGE = {
         ("Inspection bypass", "Not assessed", "Inspection profiles and bypass behaviour are not evaluated."),
     ),
     "barracuda": (
-        ("Access and services", "Not assessed", "Forwarding rule and object inventory only; effective access and external or dynamic references are not evaluated."),
+        ("Access and services", "Partial", "Enabled allow rules with Any on both endpoints and selected legacy service ports; named objects are resolved only for service references. Effective access and external or dynamic references are not evaluated."),
         ("Temporary access", "Partial", "Enabled pass rule names and comments only; assessment-host matching is unavailable."),
         ("Administration", "Not assessed", "Management access and administrator authentication are not included in the rule-set export."),
         ("Logging and time", "Not assessed", "Logging and time settings are not evaluated."),

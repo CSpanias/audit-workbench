@@ -10,7 +10,7 @@ reachability or exploitation.
 | FortiOS text backup | Parses supported configuration sections and runs FortiGate checks. VDOM-scoped exports are not supported. |
 | Cisco ASA/FTD text export | Parses supported interfaces, objects, ACLs and selected VPN group-policy references. Access checks cover bound ACL entries. |
 | WatchGuard Firebox Configuration Report PDF | Reviews policy logging and temporary-access names from the summary, and literal Any endpoints in supported policy detail tables. Other addresses, services and detailed settings are not parsed. |
-| Barracuda forwarding rule-set export (`.fwrule7` or text) | Inventories forwarding rules and supported network and service object entries; flags potential temporary access by enabled pass-rule names and comments. |
+| Barracuda forwarding rule-set export (`.fwrule7` or text) | Flags enabled allow rules with Any on both endpoints, legacy services (resolving service references) and potential temporary access by enabled pass-rule names and comments. The report lists findings only, not the full rule and object inventory. |
 
 Barracuda support is based on the `RuleSet` forwarding-rule export format, not a
 complete firewall backup. The HTML and JSON reports show rules in export order,
