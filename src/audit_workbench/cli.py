@@ -90,7 +90,7 @@ def _input_path(prompt: str) -> str:
     readline.set_completer_delims(" \t\n;")
     readline.parse_and_bind("tab: complete")
     try:
-        return input(prompt)
+        return console.input(prompt)
     finally:
         readline.set_completer(previous_completer)
         readline.set_completer_delims(previous_delims)
