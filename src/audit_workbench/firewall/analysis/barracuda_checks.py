@@ -40,7 +40,7 @@ def _legacy_services(rule_services: list[str], config: FirewallConfig) -> list[s
     for entry in _expand(rule_services, config):
         protocol, separator, ports = entry.partition(": ")
         if separator and protocol in {"TCP", "UDP"}:
-            if port_ranges_match([ports], LEGACY_PORTS):
+            if "*" in ports.split() or port_ranges_match([ports], LEGACY_PORTS):
                 matched.append(entry)
         elif entry.casefold() in _LEGACY_NAMES:
             matched.append(entry)

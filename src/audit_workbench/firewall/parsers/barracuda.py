@@ -1,5 +1,6 @@
 """Parse the policy and object inventory in Barracuda rule-set exports."""
 
+import ipaddress
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -61,11 +62,27 @@ def _section(node: _Node, name: str) -> list[_Node]:
     return sections[0].children if sections else []
 
 
+def _normalise_address(value: str) -> str:
+    """Convert Barracuda's trailing host-bit count to a standard CIDR prefix."""
+    address, separator, bits = value.partition("/")
+    if not separator or not bits.isdigit():
+        return value
+    try:
+        network = ipaddress.ip_interface(address)
+    except ValueError:
+        return value
+    host_bits = int(bits)
+    if host_bits > network.max_prefixlen:
+        return value
+    prefix = network.max_prefixlen - host_bits
+    return str(ipaddress.ip_network(f"{address}/{prefix}", strict=False))
+
+
 def _network_members(node: _Node, section: str) -> list[str]:
     result = []
     for item in _section(node, section):
         if item.kind == "NetEntry":
-            value = item.fields.get("addr", "")
+            value = _normalise_address(item.fields.get("addr", ""))
         elif item.kind == "NetRef":
             value = item.fields.get("ref", "")
         else:

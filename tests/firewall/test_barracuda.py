@@ -23,7 +23,7 @@ RuleSet{
    name={Servers}
    list={
     NetEntry{
-     addr={192.0.2.0/24}
+     addr={192.0.2.0/8}
     }
     NetRef{
      ref={Other network}
@@ -160,6 +160,7 @@ def test_barracuda_inventory_and_workflow(tmp_path):
     assert config.rules[1].source_addresses == ["[empty network set: verify]"]
     assert config.rules[1].services == ["UDP: 45000-55000"]
     assert config.address_definitions["Servers"]["exclusions"] == "192.0.2.20"
+    assert config.address_definitions["Servers"]["members"] == "192.0.2.0/24, Other network"
     assert config.address_definitions["Dynamic network"]["type"] == "NetESet (not resolved)"
     assert config.service_definitions["POS service"]["entries"] == [
         "TCP: 443 8443", "Other service"
@@ -201,6 +202,18 @@ def test_barracuda_inventory_and_workflow(tmp_path):
     assert {observation.control_id for observation in result.observations} >= {
         "temporary-access-review"
     }
+
+
+def test_barracuda_host_bit_notation_is_converted():
+    from audit_workbench.firewall.parsers.barracuda import _normalise_address
+
+    assert _normalise_address("0.0.0.0/32") == "0.0.0.0/0"
+    assert _normalise_address("10.0.0.0/24") == "10.0.0.0/8"
+    assert _normalise_address("172.16.0.0/20") == "172.16.0.0/12"
+    assert _normalise_address("10.233.2.5/8") == "10.233.2.0/24"
+    assert _normalise_address("198.51.100.10") == "198.51.100.10"
+    assert _normalise_address("::/128") == "::/0"
+    assert _normalise_address("192.0.2.1/40") == "192.0.2.1/40"
 
 
 def test_barracuda_rejects_incomplete_and_ambiguous_exports(tmp_path):
