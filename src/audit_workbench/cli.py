@@ -1,6 +1,8 @@
 """Command-line entry point."""
 
 import argparse
+import glob
+import os
 from datetime import timezone
 from pathlib import Path
 
@@ -68,6 +70,32 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _path_completer(text: str, state: int) -> str | None:
+    pattern = os.path.expanduser(text)
+    matches = []
+    for match in glob.glob(pattern + "*"):
+        matches.append(match + os.sep if os.path.isdir(match) else match)
+    return matches[state] if state < len(matches) else None
+
+
+def _input_path(prompt: str) -> str:
+    """Read a path with Tab completion where readline is available."""
+    try:
+        import readline
+    except ImportError:
+        return console.input(prompt)
+    previous_completer = readline.get_completer()
+    previous_delims = readline.get_completer_delims()
+    readline.set_completer(_path_completer)
+    readline.set_completer_delims(" \t\n;")
+    readline.parse_and_bind("tab: complete")
+    try:
+        return input(prompt)
+    finally:
+        readline.set_completer(previous_completer)
+        readline.set_completer_delims(previous_delims)
+
+
 def _select(label: str, options: tuple[str, ...]) -> int:
     console.print(f"\n{label}")
     console.print()
@@ -93,7 +121,7 @@ def _run_menu(output_dir: Path, csacyber: bool) -> None:
         if method == 1:
             console.print("\nConfiguration file path", style="bold")
             console.print()
-            source = console.input("> ").strip().strip('"')
+            source = _input_path("> ").strip().strip('"')
             if not source:
                 raise ValueError("A configuration file path is required.")
             console.print(
