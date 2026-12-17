@@ -645,6 +645,43 @@ def build_narratives(report: dict[str, Any]) -> dict[str, str]:
             "### Parsing limitations\n\n"
             + "\n".join(f"- {_text(warning)}" for warning in report["parse_warnings"])
         )
+    if vendor.casefold() == "barracuda":
+        commentary.append(
+            "### Forwarding rule inventory\n\n"
+            "Rules are listed in export order, which does not establish effective evaluation "
+            "order. Empty or unresolved fields and raw qualifiers require validation.\n\n"
+            + _table(
+                ["Order", "Name", "Enabled", "Action", "Source", "Destination", "Services", "Raw qualifiers"],
+                [
+                    [
+                        rule["id"], rule["name"], "Yes" if rule["enabled"] else "No",
+                        rule["action"], rule["source_addresses"], rule["destination_addresses"],
+                        rule["services"], rule.get("qualifiers"),
+                    ]
+                    for rule in report.get("access_control", {}).get("policies", [])
+                ],
+            )
+        )
+        commentary.append(
+            "### Network object inventory\n\n"
+            + _table(
+                ["Object", "Type", "Members", "Exclusions"],
+                [
+                    [name, values.get("type"), values.get("members"), values.get("exclusions")]
+                    for name, values in report.get("network_architecture", {}).get("address_objects", {}).items()
+                ],
+            )
+        )
+        commentary.append(
+            "### Service object inventory\n\n"
+            + _table(
+                ["Object", "Entries"],
+                [
+                    [name, values.get("entries")]
+                    for name, values in report.get("access_control", {}).get("service_definitions", {}).items()
+                ],
+            )
+        )
     coverage = report.get("review_coverage", [])
     if coverage:
         commentary.append(

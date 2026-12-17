@@ -68,6 +68,13 @@ class VendorDetector:
 
         content = path.read_text(encoding="utf-8", errors="ignore")
 
+        if (
+            content.lstrip("\ufeff \t\r\n").startswith("RuleSet{")
+            and "featureLevel={" in content
+            and "netobj={" in content
+        ):
+            return "barracuda"
+
         scores = {vendor: 0 for vendor in cls.FINGERPRINTS}
 
         for vendor, fingerprints in cls.FINGERPRINTS.items():

@@ -49,6 +49,9 @@ def build_report(
         }
         for rule in config.rules
     ]
+    if config.vendor.casefold() == "barracuda":
+        for entry, rule in zip(rules, config.rules):
+            entry["qualifiers"] = rule.metadata.get("barracuda_qualifiers", {})
     active_vpns = [vpn for vpn in config.vpns if vpn.enabled]
     severity_counts = {
         severity: sum(finding.severity.lower() == severity for finding in findings)

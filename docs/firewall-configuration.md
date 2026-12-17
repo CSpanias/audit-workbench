@@ -10,6 +10,16 @@ reachability or exploitation.
 | FortiOS text backup | Parses supported configuration sections and runs FortiGate checks. VDOM-scoped exports are not supported. |
 | Cisco ASA/FTD text export | Parses supported interfaces, objects, ACLs and selected VPN group-policy references. Access checks cover bound ACL entries. |
 | WatchGuard Firebox Configuration Report PDF | Reviews policy logging and temporary-access names from the summary, and literal Any endpoints in supported policy detail tables. Other addresses, services and detailed settings are not parsed. |
+| Barracuda forwarding rule-set export (`.fwrule7` or text) | Inventories forwarding rules and supported network and service object entries; flags potential temporary access by enabled pass-rule names and comments. |
+
+Barracuda support is based on the `RuleSet` forwarding-rule export format, not a
+complete firewall backup. The HTML and JSON reports show rules in export order,
+object entries and raw qualifiers for manual review. External and dynamic
+objects, exclusions, user and interface restrictions, schedules, NAT, logging,
+routing and effective rule order require independent validation. Additional
+rule lists are not assessed. The export does not establish effective access or
+reachability. Unsupported entries are identified in the inventory; do not treat
+an empty field or the absence of a finding as an unrestricted or compliant rule.
 
 Cisco reviews identify supported FTD policy names and group expanded entries
 in selected findings. Review indicators cover temporary access, Trust actions,
@@ -43,7 +53,8 @@ appear as temporary-access review indicators so that testing rules can be
 reviewed after the assessment. Shared, unresolved or dynamic scopes do not
 establish a dedicated rule. The JSON report records matches, unresolved
 references and excluded rules. Firebox PDF parsing does not resolve rule
-addresses, so host matching is unavailable.
+addresses, so host matching is unavailable. Barracuda host matching and
+automatic assessment-rule exclusions are also unavailable.
 
 The tool extracts selected configuration fields and does not intentionally
 export administrator passwords, authentication secrets, SNMP community values

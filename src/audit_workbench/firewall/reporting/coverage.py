@@ -25,6 +25,14 @@ _COVERAGE = {
         ("VPN and rule order", "Not assessed", "VPN configuration and policy order are not evaluated."),
         ("Inspection bypass", "Not assessed", "Inspection profiles and bypass behaviour are not evaluated."),
     ),
+    "barracuda": (
+        ("Access and services", "Not assessed", "Forwarding rule and object inventory only; effective access and external or dynamic references are not evaluated."),
+        ("Temporary access", "Partial", "Enabled pass rule names and comments only; assessment-host matching is unavailable."),
+        ("Administration", "Not assessed", "Management access and administrator authentication are not included in the rule-set export."),
+        ("Logging and time", "Not assessed", "Logging and time settings are not evaluated."),
+        ("VPN and rule order", "Not assessed", "VPN configuration and effective policy order are not evaluated."),
+        ("Inspection bypass", "Not assessed", "Inspection profiles and bypass behaviour are not evaluated."),
+    ),
 }
 
 

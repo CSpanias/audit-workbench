@@ -144,7 +144,7 @@ def exclude_assessment_rules(
     config: FirewallConfig, addresses: list[str] | None
 ) -> tuple[FirewallConfig, list[dict[str, str]]]:
     """Exclude rules with an entirely assessment-host-only source or destination."""
-    if not addresses or not config.checks_supported:
+    if not addresses or not config.checks_supported or config.vendor.casefold() == "barracuda":
         return config, []
     ips = {ipaddress.ip_address(value) for value in addresses}
     if any(isinstance(ip, ipaddress.IPv6Address) and ip.scope_id is not None for ip in ips):
@@ -170,6 +170,15 @@ def build_assessment_context(config: FirewallConfig, addresses: list[str]) -> di
     ips = list(dict.fromkeys(ipaddress.ip_address(value) for value in addresses))
     if any(isinstance(ip, ipaddress.IPv6Address) and ip.scope_id is not None for ip in ips):
         raise ValueError("Assessment IPv6 addresses cannot include a scope ID.")
+    if config.vendor.casefold() == "barracuda":
+        return {
+            "addresses": [str(address) for address in ips],
+            "host_objects": {str(address): [] for address in ips},
+            "excluded_rules": [],
+            "matches": [],
+            "unresolved_references": [],
+            "addresses_available": False,
+        }
     matches: list[dict[str, Any]] = []
     unresolved: list[dict[str, str]] = []
     rules = [("Firewall policy", rule) for rule in config.rules] + [
@@ -287,7 +296,8 @@ def find_temporary_access(
         unresolved_sources = []
         source_negated = str(rule.metadata.get("srcaddr-negate", "")).lower() == "enable"
         destination_negated = str(rule.metadata.get("dstaddr-negate", "")).lower() == "enable"
-        if not source_negated:
+        address_scopes_available = config.vendor.casefold() != "barracuda"
+        if not source_negated and address_scopes_available:
             for reference in rule.source_addresses:
                 ranges, unresolved = _resolve(reference, config, set())
                 for first, last, scope_kind in ranges:
@@ -295,22 +305,24 @@ def find_temporary_access(
                 unresolved_sources.extend(f"{reference}: {item}" for item in sorted(unresolved))
         label = {"ACL entry": "Rule", "Local-in policy": "Local-in policy"}.get(kind, "Policy")
         affected.append(f"{label} {rule.id}")
-        evidence.append(
-            {
-                "id": rule.id,
-                "rule_type": kind,
-                "name": rule.name,
-                "source_addresses": rule.source_addresses,
+        entry: dict[str, Any] = {
+            "id": rule.id,
+            "rule_type": kind,
+            "name": rule.name,
+            "source_addresses": rule.source_addresses,
+            "destination_addresses": rule.destination_addresses,
+            "services": rule.services,
+            "schedule": rule.schedule,
+            "indicators": indicators,
+        }
+        if address_scopes_available:
+            entry.update({
                 "source_address_scopes": list(dict.fromkeys(source_scopes)),
                 "unresolved_source_references": list(dict.fromkeys(unresolved_sources)),
                 "source_negated": "Yes" if source_negated else "No",
-                "destination_addresses": rule.destination_addresses,
                 "destination_negated": "Yes" if destination_negated else "No",
-                "services": rule.services,
-                "schedule": rule.schedule,
-                "indicators": indicators,
-            }
-        )
+            })
+        evidence.append(entry)
     if not evidence:
         return []
     definition = load_finding_definitions()["temporary-access-review"]

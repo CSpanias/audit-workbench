@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from audit_workbench.firewall.analysis.cisco_checks import run_cisco_checks
+from audit_workbench.firewall.analysis.assessment_context import find_temporary_access
 from audit_workbench.firewall.analysis.fortigate_checks import run_fortigate_checks
 from audit_workbench.firewall.common.vendor_detection import VendorDetector
 from audit_workbench.firewall.parsers.factory import ParserFactory
@@ -19,7 +20,7 @@ from audit_workbench.models import (
 
 class FirewallAuditAdapter:
     name = "firewall-audit"
-    _supported_suffixes = {".conf", ".cfg", ".txt", ".log", ".pdf"}
+    _supported_suffixes = {".conf", ".cfg", ".txt", ".log", ".pdf", ".fwrule7"}
 
     def supports(self, source: Path) -> bool:
         return source.suffix.casefold() in self._supported_suffixes
@@ -60,6 +61,8 @@ class FirewallAuditAdapter:
             notes.append(
                 "The WatchGuard parser provides policy inventory only; no automated security checks were run."
             )
+        elif vendor == "barracuda":
+            findings = find_temporary_access(config)
         else:
             raise ValueError(
                 f"No firewall security checks are available for detected vendor {vendor!r}."
