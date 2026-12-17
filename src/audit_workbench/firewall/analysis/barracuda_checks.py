@@ -1,7 +1,8 @@
 """Review security-relevant fields in Barracuda forwarding rule sets."""
 
-from audit_workbench.firewall.analysis.any_any import find_unrestricted_allow_rules
+from audit_workbench.firewall.analysis.any_any import _wildcard_families, find_unrestricted_allow_rules
 from audit_workbench.firewall.analysis.assessment_context import find_temporary_access
+from audit_workbench.firewall.analysis.policy_logging import find_policy_logging_gaps
 from audit_workbench.firewall.analysis.services import (
     LEGACY_NAMES,
     LEGACY_PORTS,
@@ -10,8 +11,25 @@ from audit_workbench.firewall.analysis.services import (
 from audit_workbench.firewall.common.finding_definitions import load_finding_definitions
 from audit_workbench.firewall.models.finding import Finding
 from audit_workbench.firewall.models.firewall import FirewallConfig
+from audit_workbench.firewall.models.rule import FirewallRule
 
 _LEGACY_NAMES = LEGACY_NAMES | {"any"}
+
+
+def _network_families(
+    values: list[str], config: FirewallConfig, visited: frozenset[str] = frozenset()
+) -> set[int]:
+    families: set[int] = set()
+    for value in values:
+        if value in visited or value in config.excluded_address_groups:
+            continue
+        if value in config.address_groups:
+            families.update(_network_families(
+                config.address_groups[value], config, visited | {value}
+            ))
+        elif value not in config.address_definitions:
+            families.update(_wildcard_families(value))
+    return families
 
 
 def _expand(entries: list[str], config: FirewallConfig, visited: frozenset[str] = frozenset()) -> list[str]:
@@ -89,8 +107,12 @@ def find_legacy_services(config: FirewallConfig) -> list[Finding]:
 
 
 def run_barracuda_checks(config: FirewallConfig) -> list[Finding]:
+    def endpoint_families(rule: FirewallRule, side: str) -> set[int]:
+        return _network_families(rule.metadata[f"barracuda_{side}_candidates"], config)
+
     return (
-        find_unrestricted_allow_rules(config)
+        find_unrestricted_allow_rules(config, endpoint_families)
+        + find_policy_logging_gaps(config)
         + find_legacy_services(config)
         + find_temporary_access(config)
     )

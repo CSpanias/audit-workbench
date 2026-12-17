@@ -1,14 +1,20 @@
 """Checks for enabled allow rules with unrestricted endpoints."""
 
+from collections.abc import Callable
+
 from audit_workbench.firewall.common.finding_definitions import load_finding_definitions
 from audit_workbench.firewall.models.finding import Finding
 from audit_workbench.firewall.models.firewall import FirewallConfig
+from audit_workbench.firewall.models.rule import FirewallRule
 
 _WILDCARDS = {"any", "any4", "any6", "all", "*", "0.0.0.0/0", "::/0"}
 _ALLOW_ACTIONS = {"accept", "allow", "permit", "trust", "proxy"}
 
 
-def find_unrestricted_allow_rules(config: FirewallConfig) -> list[Finding]:
+def find_unrestricted_allow_rules(
+    config: FirewallConfig,
+    endpoint_families: Callable[[FirewallRule, str], set[int]] | None = None,
+) -> list[Finding]:
     """Return findings for enabled allow rules with any/all on both endpoints."""
     definition = load_finding_definitions()["broad-allow-rule"]
     findings: list[Finding] = []
@@ -17,20 +23,14 @@ def find_unrestricted_allow_rules(config: FirewallConfig) -> list[Finding]:
         if not rule.enabled or rule.action.strip().lower() not in _ALLOW_ACTIONS:
             continue
 
-        source_is_open = any(
-            address.strip().lower() in _WILDCARDS for address in rule.source_addresses
+        source_families = (
+            endpoint_families(rule, "source") if endpoint_families else
+            {family for value in rule.source_addresses for family in _wildcard_families(value)}
         )
-        destination_is_open = any(
-            address.strip().lower() in _WILDCARDS for address in rule.destination_addresses
+        destination_families = (
+            endpoint_families(rule, "destination") if endpoint_families else
+            {family for value in rule.destination_addresses for family in _wildcard_families(value)}
         )
-        if not (source_is_open and destination_is_open):
-            continue
-        source_families = {
-            family for value in rule.source_addresses for family in _wildcard_families(value)
-        }
-        destination_families = {
-            family for value in rule.destination_addresses for family in _wildcard_families(value)
-        }
         if not source_families.intersection(destination_families):
             continue
 

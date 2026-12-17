@@ -26,10 +26,10 @@ _COVERAGE = {
         ("Inspection bypass", "Not assessed", "Inspection profiles and bypass behaviour are not evaluated."),
     ),
     "barracuda": (
-        ("Access and services", "Partial", "Enabled allow rules with Any on both endpoints and selected legacy service ports; named objects are resolved only for service references. Effective access and external or dynamic references are not evaluated."),
+        ("Access and services", "Partial", "Enabled allow rules with unrestricted endpoints, including supported nested network objects, and selected legacy services. Objects with exclusions are not treated as unrestricted; effective access and external or dynamic references are not evaluated."),
         ("Temporary access", "Partial", "Enabled pass rule names and comments only; assessment-host matching is unavailable."),
         ("Administration", "Not assessed", "Management access and administrator authentication are not included in the rule-set export."),
-        ("Logging and time", "Not assessed", "Logging and time settings are not evaluated."),
+        ("Logging and time", "Partial", "Explicitly disabled rule logging only; central logging and time settings are not evaluated."),
         ("VPN and rule order", "Not assessed", "VPN configuration and effective policy order are not evaluated."),
         ("Inspection bypass", "Not assessed", "Inspection profiles and bypass behaviour are not evaluated."),
     ),

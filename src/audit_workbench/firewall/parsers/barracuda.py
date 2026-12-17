@@ -130,6 +130,17 @@ def _rule_references(node: _Node, key: str, kind: str) -> list[str]:
     return result
 
 
+def _unrestricted_candidates(node: _Node, keys: tuple[str, ...]) -> list[str]:
+    candidates = []
+    for key in keys:
+        for item in _section(node, key):
+            if item.kind == "NetRef":
+                candidates.append(item.fields.get("ref", ""))
+            elif item.kind == "NetSet" and not _section(item, "neglist"):
+                candidates.extend(_network_members(item, "list"))
+    return candidates
+
+
 class BarracudaParser:
     """Extract a conservative inventory from a Barracuda forwarding rule set."""
 
@@ -145,7 +156,7 @@ class BarracudaParser:
         config.parse_warnings.extend([
             "This is a rule-set export, not a complete firewall configuration. "
             "Routing, NAT, effective policy order, schedules, user and interface restrictions, "
-            "logging, management and runtime state are not assessed.",
+            "central logging, management and runtime state are not assessed.",
             "Empty, external, dynamic and unsupported objects, rule flags and references "
             "must be verified in the firewall. Address and service lists are not effective access decisions.",
             "Assessment host matching and automatic rule exclusions are unavailable for Barracuda exports.",
@@ -189,9 +200,12 @@ class BarracudaParser:
             if len(actions) != 1:
                 raise ValueError(f"Barracuda rule {index} has an ambiguous action.")
             action = actions[0]
-            action_name = {"ActionPass": "allow", "ActionBlock": "deny"}.get(
+            action_name = {"ActionPass": "allow", "ActionBlock": "deny", "ActionDeny": "deny"}.get(
                 action.kind, action.kind
             )
+            no_log = item.fields.get("noLog")
+            if no_log is not None and no_log not in {"0", "1"}:
+                raise ValueError(f"Barracuda rule {index} has an unknown logging state.")
             qualifiers = {
                 key: item.fields[key]
                 for key in ("srcBlock", "dstBlock", "srvBlock", "userBlock", "macBlock", "dynamic")
@@ -223,8 +237,17 @@ class BarracudaParser:
                 ),
                 action=action_name,
                 enabled=disabled == "0",
+                logging={"0": "enable", "1": "disable"}.get(no_log),
                 comments=item.fields.get("comment") or None,
-                metadata={"barracuda_qualifiers": qualifiers},
+                metadata={
+                    "barracuda_qualifiers": qualifiers,
+                    "barracuda_source_candidates": _unrestricted_candidates(
+                        item, ("src", "srcExplicit")
+                    ),
+                    "barracuda_destination_candidates": _unrestricted_candidates(
+                        item, ("dst", "dstExplicit")
+                    ),
+                },
             ))
         sublists = _section(root, "sublists")
         if sublists:

@@ -10,13 +10,14 @@ reachability or exploitation.
 | FortiOS text backup | Parses supported configuration sections and runs FortiGate checks. VDOM-scoped exports are not supported. |
 | Cisco ASA/FTD text export | Parses supported interfaces, objects, ACLs and selected VPN group-policy references. Access checks cover bound ACL entries. |
 | WatchGuard Firebox Configuration Report PDF | Reviews policy logging and temporary-access names from the summary, and literal Any endpoints in supported policy detail tables. Other addresses, services and detailed settings are not parsed. |
-| Barracuda forwarding rule-set export (`.fwrule7` or text) | Flags enabled allow rules with Any on both endpoints, legacy services (resolving service references) and potential temporary access by enabled pass-rule names and comments. The report lists findings only, not the full rule and object inventory. |
+| Barracuda forwarding rule-set export (`.fwrule7` or text) | Flags enabled allow rules with unrestricted endpoints, including nested network objects, selected legacy services, explicitly disabled rule logging and potential temporary access by enabled pass-rule names and comments. |
 
 Barracuda support is based on the `RuleSet` forwarding-rule export format, not a
-complete firewall backup. The HTML and JSON reports show rules in export order,
-object entries and raw qualifiers for manual review. External and dynamic
-objects, exclusions, user and interface restrictions, schedules, NAT, logging,
-routing and effective rule order require independent validation. Additional
+complete firewall backup. The HTML report focuses on findings; JSON includes
+the parsed rule and object inventory. Network objects with exclusions are not
+treated as unrestricted. External and dynamic objects, exclusions, user and
+interface restrictions, schedules, NAT, central logging, routing and effective
+rule order require independent validation. Additional
 rule lists are not assessed. The export does not establish effective access or
 reachability. Unsupported entries are identified in the inventory; do not treat
 an empty field or the absence of a finding as an unrestricted or compliant rule.

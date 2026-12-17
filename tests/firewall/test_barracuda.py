@@ -216,6 +216,93 @@ def test_barracuda_host_bit_notation_is_converted():
     assert _normalise_address("192.0.2.1/40") == "192.0.2.1/40"
 
 
+def test_barracuda_disabled_logging_and_deny_action(tmp_path):
+    source = tmp_path / "logging.fwrule7"
+    text = EXPORT.replace(
+        "name={Temporary POS test}", "name={Temporary POS test}\n   noLog={1}"
+    ).replace(
+        "name={disabled rule}", "name={disabled rule}\n   noLog={1}"
+    ).replace(
+        "name={Open admin}", "name={Open admin}\n   noLog={0}"
+    ).replace("ActionBlock{", "ActionDeny{")
+    source.write_text(text, encoding="utf-8")
+    config = BarracudaParser().parse(str(source))
+    assert config.rules[1].action == "deny"
+    assert config.rules[2].logging == "enable"
+    findings = run_barracuda_checks(config)
+    logging = next(finding for finding in findings if finding.id == "policy-logging-gap")
+    assert logging.affected_objects == ["Policy 1"]
+    report = build_report(config, findings, source.name)
+    assert report["logging"]["policies_with_logging_disabled"] == ["1"]
+    assert "explicitly disabled" in render_html(report)
+
+    source.write_text(text.replace("deactivated={1}", "deactivated={0}"), encoding="utf-8")
+    findings = run_barracuda_checks(BarracudaParser().parse(str(source)))
+    logging = next(finding for finding in findings if finding.id == "policy-logging-gap")
+    assert logging.affected_objects == ["Policy 1", "Policy 2"]
+
+    source.write_text(text.replace("noLog={0}", "noLog={unexpected}"), encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown logging state"):
+        BarracudaParser().parse(str(source))
+
+
+@pytest.mark.parametrize(
+    ("objects", "source", "destination", "expected"),
+    [
+        (
+            "NetSet{\n name={Outer}\n list={\n NetRef{\n ref={Inner}\n }\n }\n}\n"
+            "NetSet{\n name={Inner}\n list={\n NetEntry{\n addr={0.0.0.0/32}\n }\n }\n}\n",
+            "Outer", "Any", True,
+        ),
+        (
+            "NetSet{\n name={Outer}\n list={\n NetRef{\n ref={Inner}\n }\n }\n"
+            " neglist={\n NetEntry{\n addr={10.0.0.0/24}\n }\n }\n}\n"
+            "NetSet{\n name={Inner}\n list={\n NetEntry{\n addr={0.0.0.0/32}\n }\n }\n}\n",
+            "Outer", "Any", False,
+        ),
+        (
+            "NetSet{\n name={Outer}\n list={\n NetRef{\n ref={Inner}\n }\n }\n}\n"
+            "NetSet{\n name={Inner}\n list={\n NetRef{\n ref={Outer}\n }\n }\n}\n",
+            "Outer", "Any", False,
+        ),
+        ("NetESet{\n name={Any}\n}\n", "Any", "Any", False),
+        ("", "Unknown", "Any", False),
+        (
+            "NetSet{\n name={All4}\n list={\n NetEntry{\n addr={0.0.0.0/32}\n }\n }\n}\n"
+            "NetSet{\n name={All6}\n list={\n NetEntry{\n addr={::/128}\n }\n }\n}\n",
+            "All4", "All6", False,
+        ),
+    ],
+)
+def test_barracuda_nested_networks(tmp_path, objects, source, destination, expected):
+    path = tmp_path / "networks.fwrule7"
+    text = EXPORT.replace(" netobj={", " netobj={\n" + objects)
+    text = text.replace(
+        "ref={Any}", "ref={SOURCE}", 1
+    ).replace("ref={Any}", f"ref={{{destination}}}", 1)
+    text = text.replace("ref={SOURCE}", f"ref={{{source}}}")
+    path.write_text(text, encoding="utf-8")
+    findings = run_barracuda_checks(BarracudaParser().parse(str(path)))
+    assert any(finding.id == "broad-allow-rule" for finding in findings) is expected
+    if expected:
+        finding = next(f for f in findings if f.id == "broad-allow-rule")
+        assert finding.data["source_addresses"] == [source]
+
+
+def test_barracuda_inline_network_exclusion_is_not_unrestricted(tmp_path):
+    path = tmp_path / "excluded.fwrule7"
+    text = EXPORT.replace(
+        "   src={\n    NetRef{\n     ref={Any}\n    }\n   }",
+        "   srcExplicit={\n    NetSet{\n     list={\n      NetEntry{\n"
+        "       addr={0.0.0.0/32}\n      }\n     }\n"
+        "     neglist={\n      NetEntry{\n       addr={10.0.0.0/24}\n"
+        "      }\n     }\n    }\n   }",
+    )
+    path.write_text(text, encoding="utf-8")
+    findings = run_barracuda_checks(BarracudaParser().parse(str(path)))
+    assert not any(finding.id == "broad-allow-rule" for finding in findings)
+
+
 def test_barracuda_rejects_incomplete_and_ambiguous_exports(tmp_path):
     source = tmp_path / "broken.txt"
     source.write_text(EXPORT[:-2], encoding="utf-8")
