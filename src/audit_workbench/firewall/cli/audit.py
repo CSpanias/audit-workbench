@@ -46,7 +46,7 @@ def run_audit_workflow(args: Namespace) -> None:
         transient=True,
         disable=not console.is_terminal,
     ) as progress:
-        task = progress.add_task("Validating configuration", total=4)
+        task = progress.add_task("Validating configuration", total=5)
         progress.advance(task)
 
         progress.update(task, description="Detecting firewall vendor")
@@ -56,11 +56,9 @@ def run_audit_workflow(args: Namespace) -> None:
 
         progress.update(task, description=f"Parsing {vendor} configuration")
         config = parser.parse(str(config_path))
-        for message in config.parse_warnings:
-            warn(message)
         progress.advance(task)
 
-        progress.update(task, description="Analyzing security controls and writing reports")
+        progress.update(task, description="Running security checks")
         if vendor == "fortigate":
             findings = run_fortigate_checks(config, args.assessment_ip)
         elif vendor == "cisco":
@@ -71,6 +69,9 @@ def run_audit_workflow(args: Namespace) -> None:
             findings = run_barracuda_checks(config)
         else:
             raise ValueError(f"No analysis workflow is available for detected vendor: {vendor}.")
+        progress.advance(task)
+
+        progress.update(task, description="Building and writing reports")
         report = build_report(config, findings, config_path.name, args.assessment_ip)
 
         output_dir.mkdir(parents=True, exist_ok=True)
